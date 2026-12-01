@@ -1,5 +1,104 @@
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from '@/contexts/auth-context';
+import { MainLayout } from '@/components/layout/main-layout';
+import { DashboardPage } from '@/pages/dashboard';
+import { CataloguePage } from '@/pages/catalogue';
+import { ShoppingListsPage, ShoppingListDetailPage, CreateListPage } from '@/pages/shopping-lists';
+import { ShopperModePage } from '@/pages/shopper-mode';
+import { AdminPage } from '@/pages/admin';
+import { NotificationsPage } from '@/pages/notifications';
+import { ProfilePage } from '@/pages/profile';
+import { SharedWithMePage, HistoryPage } from '@/pages/shared-history';
+import { LoginPage, RegisterPage, ForgotPasswordPage } from '@/pages/auth';
+
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isLoading } = useAuth();
+  
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-primary-600 flex items-center justify-center text-white animate-pulse">
+            🛒
+          </div>
+          <p className="text-sm text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+  
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  return <>{children}</>;
+}
+
+function PublicRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isLoading } = useAuth();
+  
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="w-10 h-10 rounded-xl bg-primary-600 flex items-center justify-center text-white animate-pulse">
+          🛒
+        </div>
+      </div>
+    );
+  }
+  
+  if (isAuthenticated) {
+    return <Navigate to="/" replace />;
+  }
+  
+  return <>{children}</>;
+}
+
+function AppRoutes() {
+  return (
+    <Routes>
+      {/* Public Auth Routes */}
+      <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
+      <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
+      <Route path="/forgot-password" element={<PublicRoute><ForgotPasswordPage /></PublicRoute>} />
+
+      {/* Protected Routes with Layout */}
+      <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/catalogue" element={<CataloguePage />} />
+        <Route path="/lists" element={<ShoppingListsPage />} />
+        <Route path="/lists/new" element={<CreateListPage />} />
+        <Route path="/lists/:id" element={<ShoppingListDetailPage />} />
+        <Route path="/shared" element={<SharedWithMePage />} />
+        <Route path="/history" element={<HistoryPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/admin" element={<AdminPage />} />
+      </Route>
+
+      {/* Shopper Mode - Full screen, separate layout */}
+      <Route
+        path="/shopper/:id"
+        element={
+          <ProtectedRoute>
+            <ShopperModePage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Catch all */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
 export default function App() {
   return (
-    <div/>
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
