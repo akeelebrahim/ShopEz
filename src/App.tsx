@@ -7,6 +7,7 @@ import { CataloguePage } from '@/pages/catalogue';
 import { ShoppingListsPage, ShoppingListDetailPage, CreateListPage } from '@/pages/shopping-lists';
 import { ShopperModePage } from '@/pages/shopper-mode';
 import { AdminPage } from '@/pages/admin';
+import { ScraperTestPage } from '@/pages/scraper-test';
 import { NotificationsPage } from '@/pages/notifications';
 import { ProfilePage } from '@/pages/profile';
 import { SharedWithMePage, HistoryPage } from '@/pages/shared-history';
@@ -75,6 +76,7 @@ function AppRoutes() {
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/admin" element={<AdminPage />} />
+        <Route path="/admin/scraper-test" element={<ScraperTestPage />} />
       </Route>
 
       {/* Shopper Mode - Full screen, separate layout */}

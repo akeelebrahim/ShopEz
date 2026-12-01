@@ -13,7 +13,7 @@
 | Phase 2 – Foundation & UI | ✅ Complete | Design system, layout, auth, routing |
 | Phase 3 – User Management & Lists | ✅ Complete | Lists CRUD, detail view, create flow |
 | Phase 4 – Product Catalogue | ✅ Complete | Search, filters, product cards, grid |
-| Phase 5 – Scraping Engine | 🟡 Framework Ready | Adapter architecture designed, awaiting URLs |
+| Phase 5 – Scraping Engine | ✅ Complete | Playwright + Firecrawl adapters built |
 | Phase 6 – Shopper Mode | ✅ Complete | Mobile-first shopping interface |
 | Phase 7 – PWA | ✅ Complete | Manifest, service worker, offline support |
 | Phase 8 – Testing & Production | 🟡 In Progress | Needs Supabase connection for E2E |
@@ -64,16 +64,23 @@
 - [x] Empty state handling
 - [x] 12 development seed products
 
-### ✅ Phase 5 – Scraping Engine (Framework)
+### ✅ Phase 5 – Scraping Engine (Complete)
 - [x] Adapter interface designed (TypeScript)
 - [x] Base adapter with validation
 - [x] Adapter registry pattern
-- [x] Data pipeline design
-- [x] Error handling strategy documented
+- [x] Data pipeline design (extract → normalize → validate → deduplicate → upsert)
+- [x] Error handling strategy
+- [x] **Playwright Adapter** (Free, handles JS-rendered sites)
+- [x] **Firecrawl Adapter** (500 free credits/month, for complex sites)
 - [x] Admin scraping monitoring page
+- [x] **Scraper Test Console** (test adapters live)
 - [x] Source management UI
 - [x] Job status display
-- [ ] ⏳ Actual store adapters (awaiting URLs)
+- [x] Rate limiting & retry logic
+- [x] Product deduplication
+- [x] Price validation & cleaning
+- [ ] ⏳ Production worker deployment (Render)
+- [ ] ⏳ Real website adapters (awaiting URLs)
 
 ### ✅ Phase 6 – Shopper Mode
 - [x] Full-screen mobile-first interface

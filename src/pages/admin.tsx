@@ -3,9 +3,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Link } from 'react-router-dom';
 import {
   Shield, Package, ShoppingCart, Users, Activity, Play,
-  AlertCircle, CheckCircle2, Clock, RefreshCw, ExternalLink
+  AlertCircle, CheckCircle2, Clock, RefreshCw, ExternalLink, Zap
 } from 'lucide-react';
 import { formatBHD, formatRelativeTime } from '@/lib/utils';
 import { mockProducts, mockSources, mockScrapingJobs, mockShoppingLists } from '@/lib/mock-data';
@@ -27,10 +28,18 @@ export function AdminPage() {
           </h1>
           <p className="text-sm text-muted-foreground">Manage products, sources, and system settings</p>
         </div>
-        <Button>
-          <RefreshCw className="w-4 h-4 mr-2" />
-          Run All Scrapers
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" asChild>
+            <Link to="/admin/scraper-test">
+              <Zap className="w-4 h-4 mr-2" />
+              Test Scrapers
+            </Link>
+          </Button>
+          <Button>
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Run All Scrapers
+          </Button>
+        </div>
       </div>
 
       {/* Stats */}
