@@ -82,7 +82,7 @@ Supabase secret/service-role keys bypass RLS; publishable keys do not replace RL
 - Source deletion/disabling cancels future work. Do not cascade away historical shopping data without a product decision.
 - Respect source access restrictions and content rights. Keep provenance and required notices. Paid APIs/proxies are optional spending decisions, not prerequisites.
 
-## Claude Code Setup and the four repositories
+## Claude Code Setup and the five sources
 Status: sources reviewed and applied to these recommendations; plugins/skills/hooks are NOT installed by this document.
 1. Essential assessor: https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-code-setup
    Use the official read-only assessment after repository orientation. It recommends tools; implementation and verification are separate steps.
@@ -97,6 +97,19 @@ Status: sources reviewed and applied to these recommendations; plugins/skills/ho
    Keep login/session-copy channels off by default. No personal cookies in Git. External APIs, proxies, and transcription have separate cost/credential requirements.
 4. Magnus skills: https://github.com/magnus919/agent-skills
    Load systematic-debugging, code-review, and secure-software-engineering when needed; use security-audit-methodology for a whole-app assessment. Install a small project-scoped selection, not the catalog.
+5. Find Skills: https://www.skills.sh/vercel-labs/skills/find-skills
+   Source: https://github.com/vercel-labs/skills/tree/main/skills/find-skills
+   Added 2026-12-03. Official source, command reference, and MIT license reviewed. Documentation only; not installed or executed here.
+   Purpose: find a missing task-specific skill. It is a developer discovery tool, not ShopEz product scraping or a production dependency.
+   Check Node compatibility and the installed CLI help first. Current upstream README requires Node 22.20+.
+   Project-scoped Claude Code install, from the ShopEz root:
+       npx skills add https://github.com/vercel-labs/skills --skill find-skills --agent claude-code --yes
+   On Windows PowerShell, use npx.cmd if execution policy blocks npx.ps1. Do not weaken execution policy.
+   No --global or --all. Inspect source instructions, scripts, applicable license, and install diff first. Verify exact installed paths, source revision, lock entry, and Claude discovery. If Windows symlinks fail, use the documented --copy option.
+   At a real capability gap, search a narrow query such as:
+       npx skills find supabase rls testing
+   Popularity is a search signal, not proof of security or suitability. Review compatibility and overlapping instructions. Prefer an existing local tool when sufficient.
+   Preserve generated project skill lock/config files appropriate for reproducibility. Never copy user credentials or local session settings into Git.
 Selected candidate setup for THIS source:
 | Category | Recommendation and reason |
 | --- | --- |
@@ -106,7 +119,7 @@ Selected candidate setup for THIS source:
 | Reviewer | A focused auth/RLS/scraper-boundary review when warranted, not a default parallel team. |
 | Workflow | Source assessment, bounded change, negative-access or extraction tests, typecheck/build, preview verification, then authorized release. |
 Record exact installed versions/source revisions and verify effective config before claiming setup complete. Do not silently enable a billed API mode.
-Licenses: Ponytail and Agent Reach report MIT; selected Magnus files declare MIT; the Anthropic repository root reports Apache-2.0. Check applicable plugin/bundled notices and preserve required attribution before copying substantial material.
+Licenses: Vercel Skills is MIT (copyright Vercel, Inc. 2026); Ponytail and Agent Reach report MIT; selected Magnus files declare MIT; the Anthropic repository root reports Apache-2.0. Check applicable plugin/bundled notices and preserve required attribution before copying substantial material.
 These files contain original project guidance and links, not vendored skill text or an app license change.
 
 ## Deployment
@@ -127,6 +140,7 @@ Paper UI Kit is absent. Obtain the intended kit and migrate in bounded UI tasks 
 Keep subscription, household-plan, premium alerts/history, affiliate, and advertising options open. None is an approved implementation requirement yet.
 
 ## Verification and memory discipline
+Handoff update, 2026-12-03: added Find Skills as the fifth setup source and CLAUDE_CODE_PROMPT.md as the complete one-time startup prompt. Rechecked the current saved instructions and package scripts. These documentation changes do not establish any local plugin installation, app fixes, database changes, or deployment.
 Completed: repository metadata/tree and targeted source review; exposed-key type identified without disclosing its value; environment-file removal and ignore rules committed; isolated execution reproduced the price parser bug.
 Not run: dependency installation, full typecheck/build, automated app tests, live database checks, browser UI checks, worker tests, or deployment.
 This is documentation plus source hygiene. It does not establish app security, successful key rotation, or production readiness.
