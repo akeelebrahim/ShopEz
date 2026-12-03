@@ -9,14 +9,41 @@ import {
   AlertCircle, CheckCircle2, Clock, RefreshCw, ExternalLink, Zap
 } from 'lucide-react';
 import { formatBHD, formatRelativeTime } from '@/lib/utils';
-import { mockProducts, mockSources, mockScrapingJobs, mockShoppingLists } from '@/lib/mock-data';
+import { mockProducts, mockShoppingLists } from '@/lib/mock-data';
+import { listRecentJobs, listSources, type ScrapeJobRow, type ScrapeSource } from '@/lib/sources';
 
 export function AdminPage() {
+  // Products and lists are still the prototype's sample data; sources and
+  // jobs are not. Those two now come from the database, because a count of
+  // imaginary sources beside a real refresh button is how a prototype gets
+  // mistaken for a working system.
   const totalProducts = mockProducts.length;
-  const totalSources = mockSources.length;
-  const activeSources = mockSources.filter(s => s.is_enabled).length;
-  const recentJobs = mockScrapingJobs;
   const totalLists = mockShoppingLists.length;
+
+  const [sources, setSources] = React.useState<ScrapeSource[]>([]);
+  const [recentJobs, setRecentJobs] = React.useState<ScrapeJobRow[]>([]);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [s, j] = await Promise.all([listSources(), listRecentJobs(10)]);
+        if (cancelled) return;
+        setSources(s);
+        setRecentJobs(j);
+      } catch (e) {
+        if (!cancelled) setLoadError((e as Error).message);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const totalSources = sources.length;
+  const activeSources = sources.filter(s => s.is_enabled).length;
+  const sourceName = (id: string) => sources.find(s => s.id === id)?.name ?? 'a removed source';
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -30,14 +57,16 @@ export function AdminPage() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" asChild>
-            <Link to="/admin/scraper-test">
+            <Link to="/admin/sources">
               <Zap className="w-4 h-4 mr-2" />
-              Test Scrapers
+              Websites
             </Link>
           </Button>
-          <Button>
-            <RefreshCw className="w-4 h-4 mr-2" />
-            Run All Scrapers
+          <Button asChild>
+            <Link to="/admin/sources">
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Manage refreshes
+            </Link>
           </Button>
         </div>
       </div>
@@ -96,7 +125,15 @@ export function AdminPage() {
           <CardTitle className="text-base">Product Sources</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {mockSources.map(source => (
+          {loadError && (
+            <p className="text-sm text-red-600">{loadError}</p>
+          )}
+          {!loadError && sources.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              No shopping websites configured yet.
+            </p>
+          )}
+          {sources.map(source => (
             <div key={source.id} className="flex items-center gap-4 p-3 rounded-lg border border-border">
               <div className={`w-3 h-3 rounded-full ${
                 source.status === 'idle' ? 'bg-green-500' :
@@ -114,23 +151,22 @@ export function AdminPage() {
                 <p className="text-xs text-muted-foreground">{source.base_url}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   Last sync: {source.last_sync_at ? formatRelativeTime(source.last_sync_at) : 'Never'}
-                  {' • '}Frequency: every {source.scrape_frequency_hours}h
+                  {' \u2022 '}Frequency: every {source.scrape_frequency_hours}h ({source.schedule_timezone})
                 </p>
               </div>
-              <div className="flex gap-1.5">
-                <Button variant="outline" size="sm">
+              <Button variant="outline" size="sm" asChild>
+                <Link to="/admin/sources">
                   <Play className="w-3.5 h-3.5 mr-1" />
-                  Run
-                </Button>
-                <Button variant="ghost" size="sm">
-                  <Activity className="w-3.5 h-3.5" />
-                </Button>
-              </div>
+                  Manage
+                </Link>
+              </Button>
             </div>
           ))}
-          <Button variant="outline" className="w-full">
-            <Package className="w-4 h-4 mr-2" />
-            Add New Source
+          <Button variant="outline" className="w-full" asChild>
+            <Link to="/admin/sources">
+              <Package className="w-4 h-4 mr-2" />
+              Add a shopping website
+            </Link>
           </Button>
         </CardContent>
       </Card>
@@ -141,16 +177,20 @@ export function AdminPage() {
           <CardTitle className="text-base">Recent Scraping Jobs</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
+          {recentJobs.length === 0 && (
+            <p className="text-sm text-muted-foreground">No refreshes have run yet.</p>
+          )}
           {recentJobs.map(job => (
             <div key={job.id} className="flex items-center gap-3 p-3 rounded-lg border border-border">
               <div>
                 {job.status === 'completed' && <CheckCircle2 className="w-5 h-5 text-green-600" />}
                 {job.status === 'failed' && <AlertCircle className="w-5 h-5 text-red-600" />}
                 {job.status === 'running' && <RefreshCw className="w-5 h-5 text-blue-600 animate-spin" />}
+                {(job.status === 'pending' || job.status === 'cancelled') && <Clock className="w-5 h-5 text-amber-600" />}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium">{job.source?.name}</span>
+                  <span className="text-sm font-medium">{sourceName(job.source_id)}</span>
                   <Badge variant={job.status === 'completed' ? 'success' : job.status === 'failed' ? 'error' : 'info'}>
                     {job.status}
                   </Badge>
@@ -164,7 +204,7 @@ export function AdminPage() {
                 )}
               </div>
               <span className="text-xs text-muted-foreground shrink-0">
-                {formatRelativeTime(job.created_at)}
+                {formatRelativeTime(job.completed_at ?? job.started_at ?? job.due_at)}
               </span>
             </div>
           ))}

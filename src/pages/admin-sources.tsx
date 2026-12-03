@@ -1,0 +1,605 @@
+// ===========================================
+// Admin: shopping websites and their refreshes
+// ===========================================
+//
+// This replaces the old /admin/scraper-test page, which ran a simulated
+// scrape in the browser and reported invented products as a result. Nothing
+// on this screen fabricates anything: every number comes from a table, and
+// every button either writes a row the database lets an administrator write
+// or queues a job for the worker.
+//
+// The distinction the screen makes visible, because the brief turns on it:
+// QUEUED is not DONE. "Refresh now" creates a job. A job is only work once a
+// worker claims it, and if no worker is running the job sits in the queue
+// and the screen says so rather than implying a refresh happened.
+
+import React from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Link } from 'react-router-dom';
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  Globe,
+  Pause,
+  Play,
+  Plus,
+  RefreshCw,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { formatRelativeTime } from '@/lib/utils';
+import {
+  cancelJob,
+  createSource,
+  listRecentJobs,
+  listSources,
+  removeSource,
+  requestRefresh,
+  setSourceEnabled,
+  summariseOffers,
+  updateSource,
+  type OfferSummary,
+  type ScrapeJobRow,
+  type ScrapeSource,
+} from '@/lib/sources';
+
+const EXAMPLE_CONFIG = `{
+  "listingUrls": ["https://example.bh/groceries"],
+  "productSelector": "li.product",
+  "fields": {
+    "name": { "selector": "h3.title" },
+    "price": { "selector": "span.price" },
+    "link": { "selector": "a", "attr": "href" },
+    "image": { "selector": "img", "attr": "src" },
+    "unit": { "selector": "span.unit" },
+    "availability": { "selector": "span.stock" }
+  },
+  "nextPageSelector": "a.next",
+  "waitForSelector": "li.product",
+  "store": "Example Market Seef",
+  "region": "BH",
+  "defaultUnit": "piece"
+}`;
+
+function statusBadge(status: string) {
+  const tone =
+    status === 'running'
+      ? 'bg-blue-50 text-blue-700'
+      : status === 'completed'
+        ? 'bg-emerald-50 text-emerald-700'
+        : status === 'failed' || status === 'error'
+          ? 'bg-red-50 text-red-700'
+          : status === 'cancelled'
+            ? 'bg-neutral-100 text-neutral-600'
+            : 'bg-amber-50 text-amber-700';
+  return <Badge className={tone}>{status}</Badge>;
+}
+
+export function AdminSourcesPage() {
+  const [sources, setSources] = React.useState<ScrapeSource[]>([]);
+  const [jobs, setJobs] = React.useState<ScrapeJobRow[]>([]);
+  const [offers, setOffers] = React.useState<Map<string, OfferSummary>>(new Map());
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState<string | null>(null);
+  const [adding, setAdding] = React.useState(false);
+
+  const load = React.useCallback(async () => {
+    setError(null);
+    try {
+      const [s, j, o] = await Promise.all([listSources(), listRecentJobs(), summariseOffers()]);
+      setSources(s);
+      setJobs(j);
+      setOffers(o);
+    } catch (e) {
+      // The message is whatever the database said, including a refusal. It
+      // is not softened: an administrator needs to know a write was denied.
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+
+  const act = async (key: string, work: () => Promise<string | void>) => {
+    setBusy(key);
+    setError(null);
+    setNotice(null);
+    try {
+      const message = await work();
+      if (typeof message === 'string') setNotice(message);
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const jobsFor = (sourceId: string) => jobs.filter((j) => j.source_id === sourceId);
+  const activeJob = (sourceId: string) =>
+    jobsFor(sourceId).find((j) => j.status === 'pending' || j.status === 'running');
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2">
+            <Globe className="w-6 h-6 text-primary-600" />
+            Shopping websites
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Add a website, set how often it refreshes, and queue a refresh now. The worker does the
+            scraping; this page never fetches a shop page itself.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" asChild>
+            <Link to="/admin">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Admin
+            </Link>
+          </Button>
+          <Button variant="outline" onClick={() => void load()} disabled={busy !== null}>
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Reload
+          </Button>
+          <Button onClick={() => setAdding((v) => !v)}>
+            <Plus className="w-4 h-4 mr-2" />
+            Add website
+          </Button>
+        </div>
+      </div>
+
+      {error && (
+        <Card className="border-red-200">
+          <CardContent className="p-4 flex items-start gap-3 text-sm text-red-700">
+            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+            <span>{error}</span>
+          </CardContent>
+        </Card>
+      )}
+      {notice && (
+        <Card className="border-emerald-200">
+          <CardContent className="p-4 flex items-start gap-3 text-sm text-emerald-700">
+            <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
+            <span>{notice}</span>
+          </CardContent>
+        </Card>
+      )}
+
+      {adding && (
+        <SourceForm
+          onCancel={() => setAdding(false)}
+          onSave={async (input) => {
+            await act('create', async () => {
+              await createSource(input);
+              setAdding(false);
+              return `Added ${input.name}. It will refresh on its schedule, or queue one now.`;
+            });
+          }}
+          busy={busy === 'create'}
+        />
+      )}
+
+      {loading ? (
+        <Card>
+          <CardContent className="p-6 text-sm text-muted-foreground">Loading sources…</CardContent>
+        </Card>
+      ) : sources.length === 0 ? (
+        <Card>
+          <CardContent className="p-6 text-sm text-muted-foreground">
+            {error
+              ? // A load that failed is not an empty list. Saying "none
+                // configured" next to an error invites exactly the wrong
+                // conclusion, which is that the sources were lost.
+                'The list could not be loaded, so what is configured is unknown. The error is above.'
+              : 'No websites configured yet. Add one to start collecting prices.'}
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          {sources.map((source) => {
+            const summary = offers.get(source.id);
+            const running = activeJob(source.id);
+            const recent = jobsFor(source.id).slice(0, 3);
+            return (
+              <Card key={source.id}>
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between gap-4 flex-wrap">
+                    <div>
+                      <CardTitle className="text-base flex items-center gap-2">
+                        {source.name}
+                        {source.is_enabled ? (
+                          statusBadge(source.status)
+                        ) : (
+                          <Badge className="bg-neutral-100 text-neutral-600">disabled</Badge>
+                        )}
+                      </CardTitle>
+                      <p className="text-xs text-muted-foreground mt-1 break-all">{source.base_url}</p>
+                    </div>
+                    <div className="flex gap-2 flex-wrap">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy !== null || !source.is_enabled}
+                        onClick={() =>
+                          void act(`refresh-${source.id}`, async () => {
+                            const jobId = await requestRefresh(source.id);
+                            // Queued, not done. Saying otherwise would be the
+                            // fabricated success the brief rules out.
+                            return `Refresh queued for ${source.name} (job ${jobId.slice(0, 8)}). A worker picks it up; nothing has been scraped yet.`;
+                          })
+                        }
+                      >
+                        <RefreshCw className="w-4 h-4 mr-2" />
+                        Refresh now
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy !== null}
+                        onClick={() =>
+                          void act(`toggle-${source.id}`, async () => {
+                            await setSourceEnabled(source.id, !source.is_enabled);
+                            return source.is_enabled
+                              ? `${source.name} is disabled. No future refresh will run, and a queued one will be cancelled.`
+                              : `${source.name} is enabled and will refresh on its schedule.`;
+                          })
+                        }
+                      >
+                        {source.is_enabled ? (
+                          <>
+                            <Pause className="w-4 h-4 mr-2" />
+                            Disable
+                          </>
+                        ) : (
+                          <>
+                            <Play className="w-4 h-4 mr-2" />
+                            Enable
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="text-red-700"
+                        disabled={busy !== null}
+                        onClick={() => {
+                          // Removal is reversible in the sense that matters:
+                          // the prices stay. The confirmation says so.
+                          const ok = window.confirm(
+                            `Remove ${source.name}?\n\nIt will stop refreshing. The prices and price history already collected are kept.`
+                          );
+                          if (!ok) return;
+                          void act(`remove-${source.id}`, async () => {
+                            await removeSource(source.id);
+                            return `${source.name} removed. Its prices and history are kept.`;
+                          });
+                        }}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+                    <Field label="Every">
+                      {source.scrape_frequency_hours} h
+                      <span className="text-xs text-muted-foreground block">
+                        {source.schedule_timezone}
+                      </span>
+                    </Field>
+                    <Field label="Last completed">
+                      {source.last_sync_at ? formatRelativeTime(source.last_sync_at) : 'never'}
+                    </Field>
+                    <Field label="Next due">
+                      {source.next_run_at ? formatRelativeTime(source.next_run_at) : '—'}
+                    </Field>
+                    <Field label="Prices held">
+                      {summary ? (
+                        <>
+                          {summary.total}
+                          <span className="text-xs text-muted-foreground block">
+                            {summary.fresh} fresh · {summary.stale} stale · {summary.failed} failed
+                            {summary.sampleLabel ? ` · e.g. ${summary.sampleLabel}` : ''}
+                          </span>
+                        </>
+                      ) : (
+                        '0'
+                      )}
+                    </Field>
+                  </div>
+
+                  {running && (
+                    <div className="flex items-center justify-between gap-3 rounded-md border p-3 text-sm">
+                      <span className="flex items-center gap-2">
+                        <Clock className="w-4 h-4 text-amber-600" />
+                        A {running.trigger_type} job is {running.status}
+                        {running.status === 'pending' && ' — waiting for a worker to claim it'}
+                        {running.cancel_requested && ' (cancellation requested)'}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy !== null || running.cancel_requested}
+                        onClick={() =>
+                          void act(`cancel-${running.id}`, async () => {
+                            await cancelJob(running.id);
+                            return 'Cancellation requested. The worker stops at its next check.';
+                          })
+                        }
+                      >
+                        <X className="w-4 h-4 mr-1" />
+                        Cancel
+                      </Button>
+                    </div>
+                  )}
+
+                  {recent.length > 0 && (
+                    <div className="text-xs space-y-1">
+                      <p className="font-medium text-muted-foreground">Recent runs</p>
+                      {recent.map((job) => (
+                        <div key={job.id} className="flex items-center gap-2 flex-wrap">
+                          {statusBadge(job.status)}
+                          <span className="text-muted-foreground">
+                            {job.trigger_type} ·{' '}
+                            {job.completed_at
+                              ? formatRelativeTime(job.completed_at)
+                              : formatRelativeTime(job.due_at)}
+                          </span>
+                          <span>
+                            {job.products_found} found, {job.products_added} new,{' '}
+                            {job.products_updated} updated, {job.products_errored} unusable
+                          </span>
+                          {job.attempts > 1 && (
+                            <span className="text-muted-foreground">attempt {job.attempts}</span>
+                          )}
+                          {job.error_message && (
+                            <span className="text-red-700 break-all">{job.error_message}</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <SourceConfigEditor
+                    source={source}
+                    busy={busy === `config-${source.id}`}
+                    onSave={(changes) =>
+                      void act(`config-${source.id}`, async () => {
+                        await updateSource(source.id, changes);
+                        return `Saved ${source.name}. The worker re-reads these settings when it runs.`;
+                      })
+                    }
+                  />
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="font-medium">{children}</p>
+    </div>
+  );
+}
+
+/** Editing an existing source's schedule, bounds and extraction config. */
+function SourceConfigEditor({
+  source,
+  busy,
+  onSave,
+}: {
+  source: ScrapeSource;
+  busy: boolean;
+  onSave: (changes: Record<string, unknown>) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const [hours, setHours] = React.useState(String(source.scrape_frequency_hours));
+  const [maxPages, setMaxPages] = React.useState(String(source.max_pages));
+  const [rateLimit, setRateLimit] = React.useState(String(source.rate_limit_ms));
+  const [configText, setConfigText] = React.useState(() => JSON.stringify(source.config ?? {}, null, 2));
+  const [jsonError, setJsonError] = React.useState<string | null>(null);
+
+  if (!open) {
+    return (
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+        Settings and extraction rules
+      </Button>
+    );
+  }
+
+  return (
+    <div className="space-y-3 rounded-md border p-3">
+      <div className="grid sm:grid-cols-3 gap-3">
+        <label className="text-sm space-y-1">
+          <span className="text-xs text-muted-foreground">Refresh every (hours)</span>
+          <Input value={hours} onChange={(e) => setHours(e.target.value)} inputMode="numeric" />
+        </label>
+        <label className="text-sm space-y-1">
+          <span className="text-xs text-muted-foreground">Max pages per run</span>
+          <Input value={maxPages} onChange={(e) => setMaxPages(e.target.value)} inputMode="numeric" />
+        </label>
+        <label className="text-sm space-y-1">
+          <span className="text-xs text-muted-foreground">Pause between pages (ms)</span>
+          <Input value={rateLimit} onChange={(e) => setRateLimit(e.target.value)} inputMode="numeric" />
+        </label>
+      </div>
+      <label className="text-sm space-y-1 block">
+        <span className="text-xs text-muted-foreground">
+          Extraction rules (JSON). The worker validates these and refuses an incomplete set rather
+          than guessing a selector.
+        </span>
+        <textarea
+          className="w-full min-h-48 rounded-md border p-2 font-mono text-xs"
+          value={configText}
+          onChange={(e) => setConfigText(e.target.value)}
+          spellCheck={false}
+        />
+      </label>
+      {jsonError && <p className="text-xs text-red-700">{jsonError}</p>}
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          disabled={busy}
+          onClick={() => {
+            setJsonError(null);
+            let config: unknown;
+            try {
+              config = JSON.parse(configText);
+            } catch (e) {
+              setJsonError(`That is not valid JSON: ${(e as Error).message}`);
+              return;
+            }
+            const numbers = {
+              scrape_frequency_hours: Number(hours),
+              max_pages: Number(maxPages),
+              rate_limit_ms: Number(rateLimit),
+            };
+            // The database has CHECK constraints on all three; catching the
+            // obvious case here keeps the error next to the field.
+            for (const [key, value] of Object.entries(numbers)) {
+              if (!Number.isFinite(value) || value <= 0) {
+                setJsonError(`${key.replace(/_/g, ' ')} must be a positive number`);
+                return;
+              }
+            }
+            onSave({ ...numbers, config });
+          }}
+        >
+          Save
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
+          Close
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function SourceForm({
+  onSave,
+  onCancel,
+  busy,
+}: {
+  onSave: (input: Parameters<typeof createSource>[0]) => void | Promise<void>;
+  onCancel: () => void;
+  busy: boolean;
+}) {
+  const [name, setName] = React.useState('');
+  const [baseUrl, setBaseUrl] = React.useState('');
+  const [hours, setHours] = React.useState('24');
+  const [configText, setConfigText] = React.useState(EXAMPLE_CONFIG);
+  const [formError, setFormError] = React.useState<string | null>(null);
+
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base">Add a shopping website</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="grid sm:grid-cols-3 gap-3">
+          <label className="text-sm space-y-1">
+            <span className="text-xs text-muted-foreground">Name</span>
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Example Market" />
+          </label>
+          <label className="text-sm space-y-1">
+            <span className="text-xs text-muted-foreground">Website</span>
+            <Input
+              value={baseUrl}
+              onChange={(e) => setBaseUrl(e.target.value)}
+              placeholder="https://example.bh"
+            />
+          </label>
+          <label className="text-sm space-y-1">
+            <span className="text-xs text-muted-foreground">Refresh every (hours)</span>
+            <Input value={hours} onChange={(e) => setHours(e.target.value)} inputMode="numeric" />
+          </label>
+        </div>
+        <label className="text-sm space-y-1 block">
+          <span className="text-xs text-muted-foreground">Extraction rules (JSON)</span>
+          <textarea
+            className="w-full min-h-64 rounded-md border p-2 font-mono text-xs"
+            value={configText}
+            onChange={(e) => setConfigText(e.target.value)}
+            spellCheck={false}
+          />
+        </label>
+        {formError && <p className="text-sm text-red-700">{formError}</p>}
+        <div className="flex gap-2">
+          <Button
+            disabled={busy}
+            onClick={() => {
+              setFormError(null);
+              if (name.trim() === '' || baseUrl.trim() === '') {
+                setFormError('A name and a website address are needed.');
+                return;
+              }
+              let url: URL;
+              try {
+                url = new URL(baseUrl.trim());
+              } catch {
+                setFormError('That website address cannot be read as a URL.');
+                return;
+              }
+              if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+                setFormError('Only http and https addresses can be scraped.');
+                return;
+              }
+              let config: unknown;
+              try {
+                config = JSON.parse(configText);
+              } catch (e) {
+                setFormError(`The extraction rules are not valid JSON: ${(e as Error).message}`);
+                return;
+              }
+              const frequency = Number(hours);
+              if (!Number.isFinite(frequency) || frequency <= 0) {
+                setFormError('Refresh hours must be a positive number.');
+                return;
+              }
+              void onSave({
+                name: name.trim(),
+                base_url: url.toString(),
+                adapter_type: 'playwright',
+                scrape_frequency_hours: frequency,
+                is_enabled: true,
+                max_pages: 5,
+                max_products: 500,
+                rate_limit_ms: 2000,
+                config,
+              });
+            }}
+          >
+            Add website
+          </Button>
+          <Button variant="ghost" onClick={onCancel} disabled={busy}>
+            Cancel
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          The address and every page it leads to are checked before any connection: private and
+          reserved networks are refused, and the worker re-checks each redirect.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}

@@ -116,7 +116,8 @@ export function LoginPage() {
         </Card>
 
         <p className="text-center text-xs text-muted-foreground mt-6">
-          Development mode: Enter any email/password to sign in
+          New accounts need a confirmed email address and an administrator's approval before they
+          can be used.
         </p>
       </div>
     </div>
