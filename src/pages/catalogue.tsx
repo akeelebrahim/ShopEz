@@ -1,55 +1,194 @@
-import React, { useState, useMemo } from 'react';
-import { Search, Filter, SlidersHorizontal, Grid3X3, List, X, ChevronDown, Star } from 'lucide-react';
+// ===========================================
+// Prices, as actually observed
+// ===========================================
+//
+// This screen shows `scraped_offers`: what a worker read from a real store
+// page. It is not a catalogue of products, because no product catalogue
+// exists yet — each row is one item at one store, identified by the key that
+// keeps variants apart.
+//
+// Every price is shown with its age. A figure whose last run could not
+// confirm it is labelled as the last known price, never as current, and a row
+// that has never had a readable price says so rather than showing 0.000.
+//
+// Until a worker runs against a configured source this screen is empty, and
+// says why. That is the honest state of the system, not a failure.
+
+import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Search, Grid3X3, List as ListIcon, ExternalLink, Loader2, AlertTriangle,
+  Clock, CheckCircle2, XCircle, Plus,
+} from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { cn, formatBHD, formatRelativeTime, debounce } from '@/lib/utils';
-import { mockProducts, mockCategories, mockSources } from '@/lib/mock-data';
-import type { Product } from '@/types';
+import { cn, formatRelativeTime } from '@/lib/utils';
+import { useAsync } from '@/lib/use-async';
+import {
+  listOffers, listOfferStores, offerPriceLabel, freshnessLabel, type Offer,
+} from '@/lib/offers';
+import { plannableLists, addItem } from '@/lib/lists';
+import type { ShoppingList } from '@/types';
 
-function ProductCard({ product, onAddToList }: { product: Product; onAddToList: (p: Product) => void }) {
-  const lowestPrice = product.store_listings
-    ? Math.min(...product.store_listings.map(sp => sp.current_price))
-    : 0;
-  const storeCount = product.store_listings?.length || 0;
-  const hasDiscount = product.store_listings?.some(sp => sp.discount_percentage);
-  const discountPct = product.store_listings?.find(sp => sp.discount_percentage)?.discount_percentage;
+function FreshnessBadge({ offer }: { offer: Offer }) {
+  if (offer.freshness === 'fresh') {
+    return (
+      <Badge variant="success" className="text-[10px] gap-1">
+        <CheckCircle2 className="w-3 h-3" /> fresh
+      </Badge>
+    );
+  }
+  if (offer.freshness === 'stale') {
+    return (
+      <Badge variant="skipped" className="text-[10px] gap-1">
+        <Clock className="w-3 h-3" /> last known
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="unavailable" className="text-[10px] gap-1">
+      <XCircle className="w-3 h-3" /> unreadable
+    </Badge>
+  );
+}
 
+/** Picks which of the caller's lists an offer goes onto. */
+function AddToListPanel({ offer, onClose }: { offer: Offer; onClose: () => void }) {
+  const lists = useAsync(() => plannableLists(), []);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
+
+  const add = async (list: ShoppingList) => {
+    setBusy(list.id);
+    setProblem(null);
+    try {
+      await addItem({
+        listId: list.id,
+        customName: offer.name,
+        quantity: 1,
+        unit: offer.unit?.trim() || 'pcs',
+        // Where the figure came from, so the shopper can tell whether the
+        // number is still worth anything by the time they are in the shop.
+        notes: `${offer.store}: ${offerPriceLabel(offer)}${
+          offer.price_confirmed_at ? `, seen ${formatRelativeTime(offer.price_confirmed_at)}` : ''
+        }`,
+      });
+      setAdded(list.name);
+    } catch (e) {
+      setProblem((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="relative w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl p-6 space-y-4 animate-fade-in max-h-[80vh] overflow-y-auto">
+        <div>
+          <h3 className="font-semibold">Add to a list</h3>
+          <p className="text-sm text-muted-foreground mt-0.5">{offer.name}</p>
+        </div>
+
+        {problem && <p className="text-sm text-red-600">{problem}</p>}
+        {added && <p className="text-sm text-green-700">Added to {added}.</p>}
+
+        {lists.error ? (
+          <p className="text-sm text-red-600">{lists.error}</p>
+        ) : lists.loading ? (
+          <p className="text-sm text-muted-foreground">Loading your lists…</p>
+        ) : (lists.data ?? []).length === 0 ? (
+          <div className="text-sm text-muted-foreground">
+            You have no list you can add to.{' '}
+            <Link to="/lists/new" className="text-primary-600 underline">Create one</Link>.
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {(lists.data ?? []).map(list => (
+              <button
+                key={list.id}
+                onClick={() => add(list)}
+                disabled={busy === list.id}
+                className="w-full flex items-center justify-between gap-3 p-3 rounded-lg border border-border hover:bg-muted/50 text-left disabled:opacity-50"
+              >
+                <span className="text-sm font-medium truncate">{list.name}</span>
+                {busy === list.id
+                  ? <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                  : <Plus className="w-4 h-4 text-muted-foreground shrink-0" />}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <Button variant="outline" className="w-full" onClick={onClose}>Close</Button>
+      </div>
+    </div>
+  );
+}
+
+function OfferCard({ offer, onAdd }: { offer: Offer; onAdd: (o: Offer) => void }) {
   return (
     <Card className="group hover:shadow-md transition-all duration-200 overflow-hidden">
       <div className="aspect-square bg-muted/50 flex items-center justify-center relative">
-        <span className="text-5xl">{product.category?.icon || '📦'}</span>
-        {hasDiscount && (
-          <Badge variant="error" className="absolute top-2 left-2">
-            -{discountPct?.toFixed(0)}%
-          </Badge>
+        {offer.image_url ? (
+          // Referrer withheld: the store does not need to be told which of our
+          // pages a viewer is on.
+          <img
+            src={offer.image_url}
+            alt={offer.name}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-contain"
+          />
+        ) : (
+          <span className="text-5xl">📦</span>
         )}
+        <div className="absolute top-2 left-2">
+          <FreshnessBadge offer={offer} />
+        </div>
       </div>
       <CardContent className="p-3">
         <div className="space-y-1.5">
-          <div className="flex items-start justify-between gap-1">
-            <h3 className="text-sm font-medium leading-tight line-clamp-2">{product.name}</h3>
-          </div>
-          {product.brand && (
-            <p className="text-xs text-muted-foreground">{product.brand}</p>
+          <h3 className="text-sm font-medium leading-tight line-clamp-2" title={offer.name}>
+            {offer.name}
+          </h3>
+          {offer.name_ar && (
+            <p className="text-xs text-muted-foreground line-clamp-1" dir="rtl">{offer.name_ar}</p>
           )}
-          <div className="flex items-center gap-1.5">
-            <span className="text-lg font-bold text-primary-600">{formatBHD(lowestPrice)}</span>
-            <span className="text-xs text-muted-foreground">from {storeCount} {storeCount === 1 ? 'store' : 'stores'}</span>
+          <div className="flex items-baseline gap-1.5 flex-wrap">
+            <span className={cn(
+              'text-lg font-bold',
+              offer.price_fils === null ? 'text-muted-foreground text-sm font-normal' : 'text-primary-600'
+            )}>
+              {offerPriceLabel(offer)}
+            </span>
+            {offer.pack_size && <span className="text-xs text-muted-foreground">{offer.pack_size}</span>}
           </div>
-          <div className="flex items-center justify-between pt-1">
-            <Badge variant="secondary" className="text-[10px]">
-              {product.category?.name}
-            </Badge>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-7 text-xs text-primary-600 hover:text-primary-700 hover:bg-primary-50"
-              onClick={() => onAddToList(product)}
-            >
-              + Add to List
-            </Button>
+          <p className="text-[11px] text-muted-foreground leading-snug">{freshnessLabel(offer)}</p>
+          <div className="flex items-center justify-between pt-1 gap-2">
+            <Badge variant="secondary" className="text-[10px] truncate">{offer.store}</Badge>
+            <div className="flex items-center gap-1">
+              <a
+                href={offer.product_url}
+                target="_blank"
+                rel="noreferrer noopener nofollow"
+                className="p-1.5 text-muted-foreground hover:text-foreground"
+                aria-label={`Open ${offer.name} at ${offer.store}`}
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 text-xs text-primary-600 hover:text-primary-700 hover:bg-primary-50"
+                onClick={() => onAdd(offer)}
+              >
+                + Add
+              </Button>
+            </div>
           </div>
         </div>
       </CardContent>
@@ -59,291 +198,174 @@ function ProductCard({ product, onAddToList }: { product: Product; onAddToList: 
 
 export function CataloguePage() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
-  const [selectedStore, setSelectedStore] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<'price-asc' | 'price-desc' | 'name' | 'updated'>('price-asc');
-  const [showFilters, setShowFilters] = useState(false);
-  const [addedProducts, setAddedProducts] = useState<Set<string>>(new Set());
+  const [store, setStore] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<'price-asc' | 'price-desc' | 'name' | 'seen'>('price-asc');
+  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [adding, setAdding] = useState<Offer | null>(null);
 
-  const brands = useMemo(() => {
-    const brandSet = new Set(mockProducts.map(p => p.brand).filter(Boolean));
-    return Array.from(brandSet) as string[];
-  }, []);
+  // The search term goes to the database rather than filtering a page of
+  // results, so a match further down the table is still found.
+  const offers = useAsync(
+    () => listOffers({ search: searchQuery, store: store ?? undefined }),
+    [searchQuery, store]
+  );
+  const stores = useAsync(() => listOfferStores(), []);
 
-  const filteredProducts = useMemo(() => {
-    let result = [...mockProducts];
-
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      result = result.filter(p =>
-        p.name.toLowerCase().includes(q) ||
-        p.brand?.toLowerCase().includes(q) ||
-        p.description?.toLowerCase().includes(q)
-      );
-    }
-
-    if (selectedCategory) {
-      result = result.filter(p => p.category_id === selectedCategory);
-    }
-
-    if (selectedBrand) {
-      result = result.filter(p => p.brand === selectedBrand);
-    }
-
-    if (selectedStore) {
-      result = result.filter(p =>
-        p.store_listings?.some(sp => sp.source_id === selectedStore)
-      );
-    }
-
+  const rows = useMemo(() => {
+    const result = [...(offers.data ?? [])];
     switch (sortBy) {
       case 'price-asc':
-        result.sort((a, b) => {
-          const aPrice = Math.min(...(a.store_listings?.map(sp => sp.current_price) || [0]));
-          const bPrice = Math.min(...(b.store_listings?.map(sp => sp.current_price) || [0]));
-          return aPrice - bPrice;
-        });
+        // A row with no price has no place in a price ordering; it goes last
+        // either way rather than counting as free.
+        result.sort((a, b) => (a.price_fils ?? Infinity) - (b.price_fils ?? Infinity));
         break;
       case 'price-desc':
-        result.sort((a, b) => {
-          const aPrice = Math.max(...(a.store_listings?.map(sp => sp.current_price) || [0]));
-          const bPrice = Math.max(...(b.store_listings?.map(sp => sp.current_price) || [0]));
-          return bPrice - aPrice;
-        });
+        result.sort((a, b) => (b.price_fils ?? -1) - (a.price_fils ?? -1));
         break;
       case 'name':
         result.sort((a, b) => a.name.localeCompare(b.name));
         break;
-      case 'updated':
-        result.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
+      case 'seen':
+        result.sort((a, b) => new Date(b.last_seen_at).getTime() - new Date(a.last_seen_at).getTime());
         break;
     }
-
     return result;
-  }, [searchQuery, selectedCategory, selectedBrand, selectedStore, sortBy]);
-
-  const handleAddToList = (product: Product) => {
-    setAddedProducts(prev => new Set(prev).add(product.id));
-    setTimeout(() => {
-      setAddedProducts(prev => {
-        const next = new Set(prev);
-        next.delete(product.id);
-        return next;
-      });
-    }, 2000);
-  };
-
-  const clearFilters = () => {
-    setSearchQuery('');
-    setSelectedCategory(null);
-    setSelectedBrand(null);
-    setSelectedStore(null);
-  };
-
-  const hasActiveFilters = selectedCategory || selectedBrand || selectedStore;
+  }, [offers.data, sortBy]);
 
   return (
     <div className="space-y-4 animate-fade-in">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Product Catalogue</h1>
+          <h1 className="text-2xl font-bold">Prices</h1>
           <p className="text-sm text-muted-foreground">
-            {filteredProducts.length} products from {mockSources.length} stores
+            {offers.loading
+              ? 'Loading…'
+              : offers.error
+                ? 'Could not load prices'
+                : `${rows.length} ${rows.length === 1 ? 'item' : 'items'} read from store pages`}
           </p>
         </div>
+        <div className="flex gap-1.5">
+          <button
+            onClick={() => setView('grid')}
+            className={cn('p-2 rounded-lg', view === 'grid' ? 'bg-primary-600 text-white' : 'bg-muted text-muted-foreground')}
+            aria-label="Grid view"
+            aria-pressed={view === 'grid'}
+          >
+            <Grid3X3 className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => setView('list')}
+            className={cn('p-2 rounded-lg', view === 'list' ? 'bg-primary-600 text-white' : 'bg-muted text-muted-foreground')}
+            aria-label="List view"
+            aria-pressed={view === 'list'}
+          >
+            <ListIcon className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
-      {/* Search Bar */}
-      <div className="flex gap-2">
-        <div className="relative flex-1">
+      {/* Filters */}
+      <div className="flex gap-2 flex-wrap">
+        <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Search products, brands..."
+            placeholder="Search by name, in English or Arabic..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 h-11"
+            className="pl-9"
           />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
         </div>
-        <Button
-          variant={showFilters ? 'default' : 'outline'}
-          size="icon"
-          className="h-11 w-11 shrink-0"
-          onClick={() => setShowFilters(!showFilters)}
+        <select
+          value={store ?? ''}
+          onChange={(e) => setStore(e.target.value || null)}
+          className="rounded-md border border-input bg-white px-3 py-2 text-sm"
+          aria-label="Store"
         >
-          <SlidersHorizontal className="w-4 h-4" />
-        </Button>
+          <option value="">All stores</option>
+          {(stores.data ?? []).map(s => <option key={s} value={s}>{s}</option>)}
+        </select>
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+          className="rounded-md border border-input bg-white px-3 py-2 text-sm"
+          aria-label="Sort by"
+        >
+          <option value="price-asc">Cheapest first</option>
+          <option value="price-desc">Dearest first</option>
+          <option value="name">By name</option>
+          <option value="seen">Most recently seen</option>
+        </select>
       </div>
 
-      {/* Filters Panel */}
-      {showFilters && (
-        <Card className="animate-fade-in">
-          <CardContent className="p-4 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold">Filters</h3>
-              {hasActiveFilters && (
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
-                  Clear all
-                </Button>
-              )}
+      {offers.error ? (
+        <Card>
+          <CardContent className="p-4 flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="text-sm font-medium">That did not load</p>
+              <p className="text-xs text-muted-foreground mt-0.5 break-words">{offers.error}</p>
             </div>
-            <div className="grid sm:grid-cols-3 gap-3">
-              {/* Category Filter */}
-              <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Category</label>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    onClick={() => setSelectedCategory(null)}
-                    className={cn(
-                      'px-2.5 py-1 rounded-full text-xs font-medium transition-colors',
-                      !selectedCategory ? 'bg-primary-600 text-white' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                    )}
-                  >
-                    All
-                  </button>
-                  {mockCategories.map(cat => (
-                    <button
-                      key={cat.id}
-                      onClick={() => setSelectedCategory(selectedCategory === cat.id ? null : cat.id)}
-                      className={cn(
-                        'px-2.5 py-1 rounded-full text-xs font-medium transition-colors',
-                        selectedCategory === cat.id ? 'bg-primary-600 text-white' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                      )}
-                    >
-                      {cat.icon} {cat.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Brand Filter */}
-              <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Brand</label>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    onClick={() => setSelectedBrand(null)}
-                    className={cn(
-                      'px-2.5 py-1 rounded-full text-xs font-medium transition-colors',
-                      !selectedBrand ? 'bg-primary-600 text-white' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                    )}
-                  >
-                    All
-                  </button>
-                  {brands.map(brand => (
-                    <button
-                      key={brand}
-                      onClick={() => setSelectedBrand(selectedBrand === brand ? null : brand)}
-                      className={cn(
-                        'px-2.5 py-1 rounded-full text-xs font-medium transition-colors',
-                        selectedBrand === brand ? 'bg-primary-600 text-white' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                      )}
-                    >
-                      {brand}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Store Filter */}
-              <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store</label>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    onClick={() => setSelectedStore(null)}
-                    className={cn(
-                      'px-2.5 py-1 rounded-full text-xs font-medium transition-colors',
-                      !selectedStore ? 'bg-primary-600 text-white' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                    )}
-                  >
-                    All
-                  </button>
-                  {mockSources.map(source => (
-                    <button
-                      key={source.id}
-                      onClick={() => setSelectedStore(selectedStore === source.id ? null : source.id)}
-                      className={cn(
-                        'px-2.5 py-1 rounded-full text-xs font-medium transition-colors',
-                        selectedStore === source.id ? 'bg-primary-600 text-white' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                      )}
-                    >
-                      {source.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Sort */}
-            <div className="flex items-center gap-2 pt-2 border-t border-border">
-              <span className="text-xs font-medium text-muted-foreground">Sort by:</span>
-              {[
-                { value: 'price-asc', label: 'Price: Low to High' },
-                { value: 'price-desc', label: 'Price: High to Low' },
-                { value: 'name', label: 'Name A-Z' },
-                { value: 'updated', label: 'Recently Updated' },
-              ].map(option => (
-                <button
-                  key={option.value}
-                  onClick={() => setSortBy(option.value as any)}
-                  className={cn(
-                    'px-2.5 py-1 rounded-full text-xs font-medium transition-colors',
-                    sortBy === option.value ? 'bg-primary-600 text-white' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                  )}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
+            <Button variant="outline" size="sm" onClick={offers.reload}>Try again</Button>
           </CardContent>
         </Card>
-      )}
-
-      {/* Product Grid */}
-      {filteredProducts.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-          {filteredProducts.map(product => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              onAddToList={handleAddToList}
-            />
-          ))}
+      ) : offers.loading && rows.length === 0 ? (
+        <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
+          <Loader2 className="w-4 h-4 animate-spin" />
+          Loading prices
+        </div>
+      ) : rows.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-16 text-center px-6">
+            <Search className="w-10 h-10 text-muted-foreground/50 mb-3" />
+            <h3 className="text-lg font-semibold mb-1">
+              {searchQuery || store ? 'Nothing matches that' : 'No prices yet'}
+            </h3>
+            <p className="text-sm text-muted-foreground max-w-md">
+              {searchQuery || store
+                ? 'Try a different search, or clear the store filter.'
+                : 'Prices appear here once a website is configured and a worker has actually run against it. Nothing is scraped until then.'}
+            </p>
+          </CardContent>
+        </Card>
+      ) : view === 'grid' ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          {rows.map(offer => <OfferCard key={offer.id} offer={offer} onAdd={setAdding} />)}
         </div>
       ) : (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-16">
-            <Search className="w-12 h-12 text-muted-foreground/50 mb-4" />
-            <h3 className="text-lg font-semibold mb-1">No products found</h3>
-            <p className="text-sm text-muted-foreground text-center max-w-md">
-              Try adjusting your search or filters to find what you're looking for.
-            </p>
-            {hasActiveFilters && (
-              <Button variant="outline" className="mt-4" onClick={clearFilters}>
-                Clear all filters
-              </Button>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Added to list toast */}
-      {addedProducts.size > 0 && (
-        <div className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 animate-fade-in">
-          <div className="bg-foreground text-background px-4 py-2.5 rounded-lg shadow-lg text-sm font-medium flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary-600 flex items-center justify-center text-white text-xs">✓</span>
-            Added to shopping list
-          </div>
+        <div className="space-y-2">
+          {rows.map(offer => (
+            <Card key={offer.id}>
+              <CardContent className="p-3 flex items-center gap-3">
+                <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center shrink-0 overflow-hidden">
+                  {offer.image_url ? (
+                    <img src={offer.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-contain" />
+                  ) : <span className="text-xl">📦</span>}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{offer.name}</p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {offer.store}
+                    {offer.pack_size ? ` • ${offer.pack_size}` : ''} • {freshnessLabel(offer)}
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  <p className={cn(
+                    'text-sm font-semibold',
+                    offer.price_fils === null ? 'text-muted-foreground font-normal' : 'text-primary-600'
+                  )}>
+                    {offerPriceLabel(offer)}
+                  </p>
+                  <FreshnessBadge offer={offer} />
+                </div>
+                <Button size="sm" variant="ghost" onClick={() => setAdding(offer)}>+ Add</Button>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       )}
+
+      {adding && <AddToListPanel offer={adding} onClose={() => setAdding(null)} />}
     </div>
   );
 }

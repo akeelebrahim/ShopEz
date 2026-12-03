@@ -1,3 +1,9 @@
+// The dashboard reads the same data as the screens it links to: visible
+// lists with their real item counts, the caller's own notifications, and the
+// prices a worker has actually observed. Nothing here is a sample, and a tile
+// that has nothing to show says so rather than showing a zero that looks like
+// a measurement.
+
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -10,7 +16,11 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { formatBHD, formatRelativeTime } from '@/lib/utils';
 import { useAuth } from '@/contexts/auth-context';
-import { mockShoppingLists, mockProducts, mockNotifications } from '@/lib/mock-data';
+import { useAsync } from '@/lib/use-async';
+import { listVisibleListsWithTotals } from '@/lib/lists';
+import { listNotifications } from '@/lib/notifications';
+import { listOffers, offerPriceLabel } from '@/lib/offers';
+import { Loader2 } from 'lucide-react';
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -21,14 +31,21 @@ function getGreeting(): string {
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const activeLists = mockShoppingLists.filter(l => l.status === 'active' || l.status === 'shopping');
-  const completedLists = mockShoppingLists.filter(l => l.status === 'completed');
+  const lists = useAsync(() => listVisibleListsWithTotals(), []);
+  const notifications = useAsync(() => listNotifications(5), []);
+  const offers = useAsync(() => listOffers({ limit: 5 }), []);
+
+  const allLists = lists.data ?? [];
+  const activeLists = allLists.filter(l => l.status === 'active' || l.status === 'shopping');
+  const completedLists = allLists.filter(l => l.status === 'completed');
 
   const stats = {
     activeLists: activeLists.length,
-    completedThisMonth: completedLists.length,
-    totalSpent: completedLists.reduce((sum, l) => sum + l.actual_total, 0),
-    recentProducts: mockProducts.length,
+    completed: completedLists.length,
+    // What was actually recorded as paid, across every list the caller can
+    // see. There is no estimate here because nothing estimates yet.
+    totalSpent: allLists.reduce((sum, l) => sum + (l.actual_total ?? 0), 0),
+    offers: (offers.data ?? []).length,
   };
 
   return (
@@ -81,7 +98,7 @@ export function DashboardPage() {
                 <CheckCircle2 className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{stats.completedThisMonth}</p>
+                <p className="text-2xl font-bold">{stats.completed}</p>
                 <p className="text-xs text-muted-foreground">Completed</p>
               </div>
             </div>
@@ -107,8 +124,8 @@ export function DashboardPage() {
                 <Package className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{stats.recentProducts}</p>
-                <p className="text-xs text-muted-foreground">Products</p>
+                <p className="text-2xl font-bold">{offers.loading ? '—' : stats.offers}</p>
+                <p className="text-xs text-muted-foreground">Prices seen</p>
               </div>
             </div>
           </CardContent>
@@ -126,8 +143,22 @@ export function DashboardPage() {
           </Button>
         </CardHeader>
         <CardContent className="space-y-3">
+          {lists.error && (
+            <div className="flex items-center justify-between gap-3 text-sm text-red-600">
+              <span className="break-words">{lists.error}</span>
+              <Button variant="outline" size="sm" onClick={lists.reload}>Try again</Button>
+            </div>
+          )}
+          {lists.loading && allLists.length === 0 && (
+            <div className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Loading your lists
+            </div>
+          )}
           {activeLists.map((list) => {
-            const progress = list.item_count ? Math.round((list.purchased_count! / list.item_count) * 100) : 0;
+            const count = list.item_count ?? 0;
+            const purchased = list.purchased_count ?? 0;
+            const progress = count ? Math.round((purchased / count) * 100) : 0;
             return (
               <Link key={list.id} to={`/lists/${list.id}`} className="block">
                 <div className="flex items-center gap-4 p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors">
@@ -139,7 +170,8 @@ export function DashboardPage() {
                       </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      {list.purchased_count} of {list.item_count} items • Est. {formatBHD(list.estimated_total)}
+                      {purchased} of {count} items
+                      {(list.actual_total ?? 0) > 0 && ` • ${formatBHD(list.actual_total)} spent`}
                     </p>
                     <div className="mt-2">
                       <Progress value={progress} className="h-1.5" />
@@ -150,7 +182,7 @@ export function DashboardPage() {
               </Link>
             );
           })}
-          {activeLists.length === 0 && (
+          {!lists.loading && !lists.error && activeLists.length === 0 && (
             <div className="text-center py-8 text-muted-foreground">
               <ListChecks className="w-10 h-10 mx-auto mb-2 opacity-50" />
               <p className="text-sm">No active shopping lists</p>
@@ -164,32 +196,46 @@ export function DashboardPage() {
 
       {/* Two Column: Recent Activity & Notifications */}
       <div className="grid md:grid-cols-2 gap-6">
-        {/* Recent Products */}
+        {/* Prices the worker has actually read */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-base">Recently Updated Products</CardTitle>
+            <CardTitle className="text-base">Recently Seen Prices</CardTitle>
             <Button variant="ghost" size="sm" asChild>
               <Link to="/catalogue">Browse All</Link>
             </Button>
           </CardHeader>
           <CardContent className="space-y-2">
-            {mockProducts.slice(0, 5).map((product) => {
-              const lowestPrice = product.store_listings
-                ? Math.min(...product.store_listings.map(sp => sp.current_price))
-                : 0;
-              return (
-                <div key={product.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50">
-                  <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center text-lg">
-                    {product.category?.icon || '📦'}
+            {offers.error ? (
+              <p className="text-sm text-red-600 break-words">{offers.error}</p>
+            ) : offers.loading ? (
+              <p className="text-sm text-muted-foreground">Loading…</p>
+            ) : (offers.data ?? []).length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No prices yet. They appear once a website is configured and a worker has run against it.
+              </p>
+            ) : (
+              (offers.data ?? []).map((offer) => (
+                <Link
+                  key={offer.id}
+                  to="/catalogue"
+                  className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center text-lg overflow-hidden shrink-0">
+                    {offer.image_url
+                      ? <img src={offer.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-contain" />
+                      : '📦'}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{product.name}</p>
-                    <p className="text-xs text-muted-foreground">{product.brand} • {product.store_listings?.length || 0} stores</p>
+                    <p className="text-sm font-medium truncate">{offer.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {offer.store}
+                      {offer.freshness !== 'fresh' && ' • last known price'}
+                    </p>
                   </div>
-                  <p className="text-sm font-semibold text-primary-600">{formatBHD(lowestPrice)}</p>
-                </div>
-              );
-            })}
+                  <p className="text-sm font-semibold text-primary-600 shrink-0">{offerPriceLabel(offer)}</p>
+                </Link>
+              ))
+            )}
           </CardContent>
         </Card>
 
@@ -202,7 +248,14 @@ export function DashboardPage() {
             </Button>
           </CardHeader>
           <CardContent className="space-y-2">
-            {mockNotifications.map((notif) => (
+            {notifications.error && (
+              <p className="text-sm text-red-600 break-words">{notifications.error}</p>
+            )}
+            {notifications.loading && <p className="text-sm text-muted-foreground">Loading…</p>}
+            {!notifications.loading && !notifications.error && (notifications.data ?? []).length === 0 && (
+              <p className="text-sm text-muted-foreground">Nothing to catch up on.</p>
+            )}
+            {(notifications.data ?? []).map((notif) => (
               <div key={notif.id} className={`flex items-start gap-3 p-2 rounded-lg ${!notif.is_read ? 'bg-primary-50/50' : ''}`}>
                 <div className={`p-1.5 rounded-full ${
                   notif.type === 'item_purchased' ? 'bg-green-100 text-green-600' :
