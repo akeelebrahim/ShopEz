@@ -37,6 +37,7 @@ import { hostname } from 'node:os';
 import { launchBrowser } from './browser.ts';
 import { runOneJob } from './run-job.ts';
 import { SupabaseJobStore, createServiceClient, readWorkerEnv } from './supabase-store.ts';
+import { judgeKey } from './key-check.ts';
 
 const POLL_INTERVAL_MS = 30_000;
 /** Jobs per pass, so one pass cannot run forever. */
@@ -70,6 +71,14 @@ export async function runPass(store: SupabaseJobStore, worker: string, browser: 
 async function main(): Promise<void> {
   const once = process.argv.includes('--once');
   const env = readWorkerEnv();
+
+  // Say what the key claims to be before using it. The anon and service-role
+  // keys look identical, and mixing them up otherwise surfaces only as a
+  // database refusal. The key itself is never logged.
+  const verdict = judgeKey(env.serviceRoleKey, env.supabaseUrl);
+  log(verdict.summary);
+  if (verdict.fatal) throw new Error(verdict.fatal);
+
   const store = new SupabaseJobStore(createServiceClient(env));
   const worker = `${hostname()}-${randomUUID().slice(0, 8)}`;
 
@@ -104,7 +113,17 @@ async function main(): Promise<void> {
         // A pass that fails must not kill the process: the database may be
         // briefly unreachable and the next pass should try again. A job the
         // worker was holding is covered by its lease expiring.
-        log(`pass failed: ${(error as Error).message}`);
+        const message = (error as Error).message;
+        log(`pass failed: ${message}`);
+        if (/only the server may/i.test(message)) {
+          // The key says it is service_role (checked at startup), yet the
+          // database still does not recognise the server. That is a database
+          // problem, not a key problem.
+          log(
+            'the key claims to be service_role, so the database is not recognising it: ' +
+              'migration 007_service_role_detection.sql is probably not applied to this project'
+          );
+        }
         if (once) throw error;
         await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
       }
