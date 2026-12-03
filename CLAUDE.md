@@ -14,7 +14,9 @@
 - npm run build: Vite build into dist.
 - npm test: Vitest once over `src/**/*.test.ts` and `worker/src/**/*.test.ts`. The extraction tests launch a real Chromium; set `PLAYWRIGHT_CHROMIUM_PATH` when the system supplies its own binary instead of Playwright's download. npm run test:watch: Vitest in watch mode. Added with the money/identity work; Vitest is the only test runner here.
 - No lint, format, preview, worker, or scheduling scripts are defined. Never invent a passing check.
-- Database authorization tests are SQL, not Vitest: apply `supabase/tests/stub_auth.sql`, migration 001, migration 002, then `supabase/tests/002_auth_approval_authz.sql` to a DISPOSABLE local Postgres. Never point them at a Supabase project.
+- Database authorization tests are SQL, not Vitest. Apply to a DISPOSABLE local Postgres, in order: `supabase/tests/stub_auth.sql`, migration 001, the grants in stub_auth.sql, then migrations 002/003/004, then one suite. Never point them at a Supabase project. Each suite needs its OWN fresh database: their fixtures collide, so running 003 before 002 fails 002 on a profile count.
+  - `supabase/tests/002_auth_approval_authz.sql` (20 checks), `003_jobs.sql` (63), `004_offers.sql` (51). Expect a run of PASS notices ending in ALL … CHECKS COMPLETED.
+- Scraped prices live in `scraped_offers`, keyed `(source_id, source_key)`, money in `price_fils`. Only `record_scrape_observations` and `record_scrape_rejections` write them, and only as the worker holding the running job. A run that cannot read a price changes `freshness` and never the price: nothing in the write path may become a DELETE or null a stored price. Client roles hold SELECT only; `source_products` and its `price_history` are untouched legacy data.
 - After code changes run the relevant checks, then typecheck and build. Add meaningful tests for authorization, money parsing, extraction, and scheduling when implementing those behaviors.
 
 ## Scope and cost
