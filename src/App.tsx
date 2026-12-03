@@ -13,9 +13,31 @@ import { ProfilePage } from '@/pages/profile';
 import { SharedWithMePage, HistoryPage } from '@/pages/shared-history';
 import { LoginPage, RegisterPage, ForgotPasswordPage } from '@/pages/auth';
 
+function AccessStatusScreen({ message }: { message: string }) {
+  const { logout } = useAuth();
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="max-w-sm text-center space-y-4">
+        <p className="text-sm text-muted-foreground" role="status">{message}</p>
+        <button type="button" className="btn-ghost" onClick={() => void logout()}>
+          Sign out
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AdminRoute({ children }: { children: React.ReactNode }) {
+  const { isAdmin } = useAuth();
+  if (!isAdmin) {
+    return <Navigate to="/" replace />;
+  }
+  return <>{children}</>;
+}
+
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuth();
-  
+  const { access, isLoading } = useAuth();
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -29,10 +51,22 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     );
   }
   
-  if (!isAuthenticated) {
+  if (access === 'anonymous') {
     return <Navigate to="/login" replace />;
   }
-  
+  if (access === 'unconfirmed') {
+    return <AccessStatusScreen message="Confirm your email address using the link we sent, then sign in again." />;
+  }
+  if (access === 'pending') {
+    return <AccessStatusScreen message="Your account is waiting for administrator approval." />;
+  }
+  if (access === 'rejected') {
+    return <AccessStatusScreen message="Your account request was not approved. Contact the administrator." />;
+  }
+  if (access === 'inactive') {
+    return <AccessStatusScreen message="This account is deactivated. Contact the administrator." />;
+  }
+
   return <>{children}</>;
 }
 
@@ -75,8 +109,8 @@ function AppRoutes() {
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/admin" element={<AdminPage />} />
-        <Route path="/admin/scraper-test" element={<ScraperTestPage />} />
+        <Route path="/admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
+        <Route path="/admin/scraper-test" element={<AdminRoute><ScraperTestPage /></AdminRoute>} />
       </Route>
 
       {/* Shopper Mode - Full screen, separate layout */}
