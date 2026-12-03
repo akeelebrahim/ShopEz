@@ -124,6 +124,12 @@ export interface RejectedRow {
   detail: string;
   /** The raw price text, when the price was the problem. */
   rawPrice?: string;
+  /**
+   * The offer's identity, when the row got far enough to have one. A price
+   * failure carries it so the stored offer can be marked failed and keep its
+   * last good price; a row with no usable link has no identity to carry.
+   */
+  sourceKey?: string;
 }
 
 export interface ExtractionReport {
@@ -282,6 +288,10 @@ function buildProduct(
     return { rejected: { reason: 'bad-link', detail: `Link refused for "${row.name}": ${canonical.reason}` } };
   }
 
+  // Identity before price, so an unreadable price can still be attributed to
+  // the offer it belongs to.
+  const key = sourceProductKey({ sourceId, sourceProductId: row.sourceProductId, canonicalUrl: canonical.url });
+
   const price = parseBhd(row.price);
   if (!price.ok) {
     // Never guess. A rejected price leaves the stored price untouched.
@@ -290,6 +300,7 @@ function buildProduct(
         reason: 'bad-price',
         detail: `Unreadable price for "${row.name}": ${price.reason satisfies MoneyFailureReason}`,
         rawPrice: row.price ?? '',
+        sourceKey: key,
       },
     };
   }
@@ -325,7 +336,7 @@ function buildProduct(
 
   return {
     product: {
-      key: sourceProductKey({ sourceId, sourceProductId: row.sourceProductId, canonicalUrl: canonical.url }),
+      key,
       name: row.name,
       nameAr: row.nameAr,
       priceFils: price.value.fils,
