@@ -7,7 +7,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build": "vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && npm run typecheck:worker",
+    "typecheck:worker": "tsc -p worker/tsconfig.json --noEmit"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",
