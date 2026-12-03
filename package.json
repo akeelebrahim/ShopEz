@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit && npm run typecheck:worker",
     "typecheck:worker": "tsc -p worker/tsconfig.json --noEmit",
     "worker": "node --experimental-strip-types worker/src/main.ts",
-    "worker:once": "node --experimental-strip-types worker/src/main.ts --once"
+    "worker:once": "node --experimental-strip-types worker/src/main.ts --once",
+    "probe": "node --experimental-strip-types worker/src/probe.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",
