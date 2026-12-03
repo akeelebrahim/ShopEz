@@ -55,7 +55,8 @@
 - Do not publish a working-looking demo as a secure production app while release blockers remain.
 
 ## Claude setup and memory
-- Claude Code Setup is essential. Follow "Claude Code Setup and the four repositories" in memory.md after repository orientation.
+- Claude Code Setup is essential. Follow "Claude Code Setup and the five sources" in memory.md after repository orientation.
+- Find Skills: https://www.skills.sh/vercel-labs/skills/find-skills. Use for a specific missing capability, with reviewed project-scoped installs. Full startup/handoff prompt: CLAUDE_CODE_PROMPT.md; read once on onboarding, not every session.
 - Select only 1-2 justified automations per category. Prefer existing CLIs, deterministic checks, and on-demand skills.
 - Recommendations, installation, execution, and verification are separate states. Do not claim plugins are installed from a document.
 - After each useful checkpoint replace stale memory with verified commit, behavior, rationale, checks, blockers, and next action. No transcripts, secrets, or duplicate logs.
