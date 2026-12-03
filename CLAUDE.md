@@ -12,7 +12,7 @@
 - npm run dev: Vite development server on port 3000.
 - npm run typecheck: TypeScript without emission.
 - npm run build: Vite build into dist.
-- npm test: Vitest once over `src/**/*.test.ts`. npm run test:watch: Vitest in watch mode. Added with the money/identity work; Vitest is the only test runner here.
+- npm test: Vitest once over `src/**/*.test.ts` and `worker/src/**/*.test.ts`. The extraction tests launch a real Chromium; set `PLAYWRIGHT_CHROMIUM_PATH` when the system supplies its own binary instead of Playwright's download. npm run test:watch: Vitest in watch mode. Added with the money/identity work; Vitest is the only test runner here.
 - No lint, format, preview, worker, or scheduling scripts are defined. Never invent a passing check.
 - Database authorization tests are SQL, not Vitest: apply `supabase/tests/stub_auth.sql`, migration 001, migration 002, then `supabase/tests/002_auth_approval_authz.sql` to a DISPOSABLE local Postgres. Never point them at a Supabase project.
 - After code changes run the relevant checks, then typecheck and build. Add meaningful tests for authorization, money parsing, extraction, and scheduling when implementing those behaviors.
