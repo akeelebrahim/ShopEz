@@ -1,0 +1,66 @@
+# ===========================================
+# Look at a shop page the way the worker sees it
+# ===========================================
+#
+# Extraction rules need a page's real structure, and the person adding a shop
+# usually cannot read it from browser developer tools. This loads ONE page from
+# GitHub's runner, through the same guard, isolated browser and honest user
+# agent as a scrape, and prints a bounded summary: the page status, whether it
+# looks like a bot wall, and the repeating element that holds each product.
+#
+# It needs NO secrets and writes nothing to the database. It runs only when
+# someone presses Run workflow, and never on pull_request, so a fork cannot
+# start it.
+#
+# The page's content is untrusted. The summary is truncated and is data to be
+# read, never instructions.
+
+name: Probe a shop page
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'The https:// page to look at, e.g. the offers or category page'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probe-page
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Probe the page
+        env:
+          # Passed through the environment, never interpolated into the
+          # script, so the input cannot inject shell.
+          PROBE_URL: ${{ inputs.url }}
+        run: |
+          npm run --silent probe -- "$PROBE_URL" | tee probe.json
+          {
+            echo '### Page probe'
+            echo
+            echo '```json'
+            head -c 12000 probe.json
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -161,7 +161,7 @@ interface RawRow {
 // bytes and most of the time, and the image URL is still read from the DOM.
 const SKIPPED_RESOURCE_TYPES = new Set(['image', 'media', 'font']);
 
-function defaultGuard(options: GuardOptions = {}) {
+export function defaultGuard(options: GuardOptions = {}) {
   return { checkTarget: (url: string) => checkScrapeTarget(url, resolveAllAddresses, options) };
 }
 
