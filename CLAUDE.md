@@ -12,7 +12,9 @@
 - npm run dev: Vite development server on port 3000.
 - npm run typecheck: TypeScript without emission.
 - npm run build: Vite build into dist.
-- No test, lint, format, preview, worker, or scheduling scripts were defined at the reviewed commit. Never invent a passing check.
+- npm test: Vitest once over `src/**/*.test.ts`. npm run test:watch: Vitest in watch mode. Added with the money/identity work; Vitest is the only test runner here.
+- No lint, format, preview, worker, or scheduling scripts are defined. Never invent a passing check.
+- Database authorization tests are SQL, not Vitest: apply `supabase/tests/stub_auth.sql`, migration 001, migration 002, then `supabase/tests/002_auth_approval_authz.sql` to a DISPOSABLE local Postgres. Never point them at a Supabase project.
 - After code changes run the relevant checks, then typecheck and build. Add meaningful tests for authorization, money parsing, extraction, and scheduling when implementing those behaviors.
 
 ## Scope and cost
@@ -42,6 +44,8 @@
 - Use bounded retries, timeouts, page counts, concurrency, rate limits, and durable job state. Recheck authorization and source settings at execution.
 - Preserve last valid product data on extraction failure. No fake products or fabricated success in production.
 - BHD uses THREE decimal places. Preserve variant, unit, store, region, currency, provenance, and freshness. Reject non-finite prices and preserve decimal separators.
+- Money is parsed, stored, and calculated as integer fils (1 BHD = 1000 fils) via `src/lib/money.ts`. Never sum or store prices as floating-point dinars. `parseBhd` rejects ambiguous amounts rather than guessing; on rejection keep the last known-good price and mark the record stale. Never reintroduce a parser that strips the decimal separator.
+- Product identity and provenance live in `src/lib/scraper/identity.ts`. `canonicalProductUrl` keeps every query parameter except a known tracking denylist, because an unknown parameter is more likely a variant selector than noise.
 - Before auth, database, or scraper changes, review the relevant sections of the startup prompt and verify current source. Use versioned, tested migrations and a recovery plan.
 
 ## UI and deployment
