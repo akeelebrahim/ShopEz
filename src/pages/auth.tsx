@@ -152,7 +152,8 @@ export function RegisterPage() {
     setError('');
     try {
       await register(email, password, displayName);
-      navigate('/');
+      // Access is granted only after email confirmation and administrator approval.
+      navigate('/login');
     } catch {
       setError('Registration failed. Please try again.');
     } finally {
