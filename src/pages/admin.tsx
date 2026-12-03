@@ -9,29 +9,36 @@ import {
   AlertCircle, CheckCircle2, Clock, RefreshCw, ExternalLink, Zap
 } from 'lucide-react';
 import { formatBHD, formatRelativeTime } from '@/lib/utils';
-import { mockProducts, mockShoppingLists } from '@/lib/mock-data';
 import { listRecentJobs, listSources, type ScrapeJobRow, type ScrapeSource } from '@/lib/sources';
+import { countOffers } from '@/lib/offers';
+import { listVisibleLists } from '@/lib/lists';
 
 export function AdminPage() {
-  // Products and lists are still the prototype's sample data; sources and
-  // jobs are not. Those two now come from the database, because a count of
-  // imaginary sources beside a real refresh button is how a prototype gets
-  // mistaken for a working system.
-  const totalProducts = mockProducts.length;
-  const totalLists = mockShoppingLists.length;
-
+  // Every figure on this page is read from the database. The list count is
+  // deliberately "lists you can see", not a system-wide total: being an admin
+  // does not grant access to other people's private lists, and a number that
+  // implied otherwise would be wrong.
   const [sources, setSources] = React.useState<ScrapeSource[]>([]);
   const [recentJobs, setRecentJobs] = React.useState<ScrapeJobRow[]>([]);
+  const [offerCount, setOfferCount] = React.useState<number | null>(null);
+  const [visibleLists, setVisibleLists] = React.useState<number | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
-        const [s, j] = await Promise.all([listSources(), listRecentJobs(10)]);
+        const [s, j, offers, lists] = await Promise.all([
+          listSources(),
+          listRecentJobs(10),
+          countOffers(),
+          listVisibleLists(),
+        ]);
         if (cancelled) return;
         setSources(s);
         setRecentJobs(j);
+        setOfferCount(offers);
+        setVisibleLists(lists.length);
       } catch (e) {
         if (!cancelled) setLoadError((e as Error).message);
       }
@@ -79,8 +86,8 @@ export function AdminPage() {
               <Package className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{totalProducts}</p>
-              <p className="text-xs text-muted-foreground">Products</p>
+              <p className="text-2xl font-bold">{offerCount ?? '—'}</p>
+              <p className="text-xs text-muted-foreground">Prices seen</p>
             </div>
           </CardContent>
         </Card>
@@ -112,8 +119,8 @@ export function AdminPage() {
               <Activity className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{totalLists}</p>
-              <p className="text-xs text-muted-foreground">Shopping Lists</p>
+              <p className="text-2xl font-bold">{visibleLists ?? '—'}</p>
+              <p className="text-xs text-muted-foreground">Lists you can see</p>
             </div>
           </CardContent>
         </Card>
