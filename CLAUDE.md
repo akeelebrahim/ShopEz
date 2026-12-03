@@ -2,7 +2,7 @@
 
 ## Start and resume
 - Repository: https://github.com/akeelebrahim/ShopEz, default branch main. Verify remote, branch, and working tree before changing anything.
-- Read memory.md only through "Next action" at startup, using a bounded read. Load later sections only for the current task.
+- Use this file for standing instructions. For first-time setup or task-specific background, use the relevant parts of [CLAUDE_CODE_PROMPT.md](CLAUDE_CODE_PROMPT.md).
 - Source was reviewed at e55a82b31a0055b39a2f746d2e74d01df4d2ae28. Code and checked deployment evidence override stale completion claims in README and PROJECT_STATUS.md.
 - Stack: Vite 6, React 18, TypeScript, React Router, Tailwind 4/Radix UI, Supabase client and SQL. Preserve the stack; do not rewrite to Next.js for Vercel.
 - Qwen was the original development harness. Claude Code Pro is the development tool, not an app runtime requirement.
@@ -27,7 +27,7 @@
 - Read the affected flow, reuse existing components, and make the smallest complete change. Avoid unrelated refactoring or speculative abstractions.
 - Search filenames/symbols before reading files. Exclude node_modules, dist, lockfile bodies, generated output, and large logs from routine context.
 - Do not preload docs/architecture-blueprint.md, which is large. Read relevant sections only.
-- Orient once, maintain the verified map in memory, and use diffs/targeted rereads thereafter.
+- Use the source map in the startup prompt if needed, then use diffs and targeted rereads.
 - Keep one active task and clear acceptance criteria. No default agent team, full skill catalog, repeated whole-app audit, or expensive edit hook.
 - Report changed files, observed checks, unresolved risks, and one next action. Do not label simulations or UI feedback as persisted behavior.
 
@@ -42,7 +42,7 @@
 - Use bounded retries, timeouts, page counts, concurrency, rate limits, and durable job state. Recheck authorization and source settings at execution.
 - Preserve last valid product data on extraction failure. No fake products or fabricated success in production.
 - BHD uses THREE decimal places. Preserve variant, unit, store, region, currency, provenance, and freshness. Reject non-finite prices and preserve decimal separators.
-- Before auth/database work read "Security and release blockers" in memory.md. Before scraping work also read "Scraping and scheduling". Use versioned, tested migrations and a recovery plan.
+- Before auth, database, or scraper changes, review the relevant sections of the startup prompt and verify current source. Use versioned, tested migrations and a recovery plan.
 
 ## UI and deployment
 - English + Arabic/RTL, light/dark, responsive layouts, and Paper UI Kit adoption are owner requirements. The kit is absent at the reviewed commit.
@@ -51,12 +51,16 @@
 - Preserve IDs, field names, JS hooks, and existing accessibility. UI-only tasks must not change APIs, routes, auth, database, or business logic.
 - Check 1440/1000/390 widths in both themes/languages, keyboard/focus, console errors, and the normal build.
 - Keep the Vite frontend separable from a real server-side scraper/worker. No browser credentials, persistent job state in process memory, or assumed work after a request ends.
-- Read "Deployment" in memory.md before hosting changes. Verify free-tier eligibility, capacity, auth redirects, email delivery, secrets, health, and rollback.
+- Check the startup prompt’s hosting section before deployment. Verify free-tier eligibility, capacity, auth redirects, email delivery, secrets, health, and rollback.
 - Do not publish a working-looking demo as a secure production app while release blockers remain.
 
-## Claude setup and memory
-- Claude Code Setup is essential. Follow "Claude Code Setup and the five sources" in memory.md after repository orientation.
+## Claude Code setup and Auto memory
+- Start with the official Claude Code Setup assessment. The startup prompt covers Claude Code Setup, Ponytail, Agent Reach, Magnus919 Agent Skills, and Find Skills.
 - Find Skills: https://www.skills.sh/vercel-labs/skills/find-skills. Use for a specific missing capability, with reviewed project-scoped installs. Full startup/handoff prompt: CLAUDE_CODE_PROMPT.md; read once on onboarding, not every session.
 - Select only 1-2 justified automations per category. Prefer existing CLIs, deterministic checks, and on-demand skills.
 - Recommendations, installation, execution, and verification are separate states. Do not claim plugins are installed from a document.
-- After each useful checkpoint replace stale memory with verified commit, behavior, rationale, checks, blockers, and next action. No transcripts, secrets, or duplicate logs.
+- Let Claude Code’s Auto memory retain durable decisions, corrections, and unresolved blockers that source or Git history cannot explain. Keep secrets and transcripts out of notes. Use /memory to check the setting and review local notes.
+
+## First implementation priority
+
+The prior review found mock authentication. Check whether the previously exposed Supabase secret has been revoked and the frontend uses a publishable/anon key. Then implement confirmed-email and admin-approved access with database authorization tests. Recheck current source and live settings before treating either task as complete.
