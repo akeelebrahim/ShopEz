@@ -37,6 +37,7 @@ import {
   cancelJob,
   createSource,
   listRecentJobs,
+  listJobLogs,
   listSources,
   removeSource,
   requestRefresh,
@@ -65,6 +66,59 @@ const EXAMPLE_CONFIG = `{
   "region": "BH",
   "defaultUnit": "piece"
 }`;
+
+/**
+ * Why a run did what it did. The worker writes a log line for every run: the
+ * pages it visited, how many products it read, and, when a page was refused or
+ * failed, the address and status. An empty run and a refused run both read
+ * "0 found", so without this the only way to tell them apart is the database.
+ * Loaded on demand, one run at a time.
+ */
+function RunLog({ jobId }: { jobId: string }) {
+  const [open, setOpen] = React.useState(false);
+  const [lines, setLines] = React.useState<Awaited<ReturnType<typeof listJobLogs>> | null>(null);
+  const [problem, setProblem] = React.useState<string | null>(null);
+
+  const toggle = async () => {
+    const next = !open;
+    setOpen(next);
+    if (next && lines === null) {
+      try {
+        setLines(await listJobLogs(jobId, 20));
+      } catch (e) {
+        setProblem((e as Error).message);
+      }
+    }
+  };
+
+  return (
+    <span className="w-full">
+      <button type="button" onClick={() => void toggle()} className="underline text-muted-foreground" aria-expanded={open}>
+        {open ? 'Hide why' : 'Why?'}
+      </button>
+      {open && (
+        <ul className="mt-1 space-y-1 rounded border p-2 font-mono text-[11px] leading-snug">
+          {problem && <li className="text-red-700 break-words">{problem}</li>}
+          {lines === null && !problem && <li className="text-muted-foreground">Loading…</li>}
+          {lines !== null && lines.length === 0 && (
+            <li className="text-muted-foreground">This run wrote no log lines.</li>
+          )}
+          {(lines ?? []).slice().reverse().map((line, i) => (
+            <li key={i} className={line.level === 'error' ? 'text-red-700' : line.level === 'warn' ? 'text-amber-700' : ''}>
+              {line.message}
+              {/* Details are rendered as text, never as markup. */}
+              {(line as { details?: unknown }).details ? (
+                <span className="block break-words text-muted-foreground">
+                  {JSON.stringify((line as { details?: unknown }).details)}
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </span>
+  );
+}
 
 function statusBadge(status: string) {
   const tone =
@@ -368,6 +422,7 @@ export function AdminSourcesPage() {
                           {job.error_message && (
                             <span className="text-red-700 break-all">{job.error_message}</span>
                           )}
+                          <RunLog jobId={job.id} />
                         </div>
                       ))}
                     </div>

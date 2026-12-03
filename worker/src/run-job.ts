@@ -194,6 +194,24 @@ export function readExtractionConfig(raw: unknown): SourceExtractionConfig {
   };
 }
 
+/**
+ * The rejected rows that describe a page rather than a product: a navigation
+ * that failed, a page that gave no response, or an HTTP error status. Their
+ * `detail` is built by the extractor from the configured address and a status
+ * code. A row-level rejection carries a name or link read OUT of the page, and
+ * is deliberately not included.
+ */
+export function pageProblems(rejected: ExtractionReport['rejected']): string[] {
+  return rejected
+    .filter(
+      (r) =>
+        r.reason === 'page-failed' ||
+        (r.reason === 'bad-link' && /^(No response from \S+|\S+ returned \d{3})$/.test(r.detail))
+    )
+    .slice(0, 3)
+    .map((r) => r.detail.slice(0, 300));
+}
+
 /** Turns extracted products into the rows the database function accepts. */
 export function toObservationRows(report: ExtractionReport): ObservationRow[] {
   return report.products.map((p) => ({
@@ -371,6 +389,17 @@ export async function runOneJob(options: RunJobOptions): Promise<RunOutcome> {
     const rejections = toRejectionRows(report);
     const marked = rejections.length > 0 ? await store.recordRejections(job.id, worker, rejections) : 0;
 
+    // A run that finds nothing looks the same as a run that was refused. Say
+    // which, in the log, so an administrator does not have to guess.
+    await store.log(
+      job.id,
+      'info',
+      `visited ${report.pagesVisited} page${report.pagesVisited === 1 ? '' : 's'}, ` +
+        `found ${report.products.length} product${report.products.length === 1 ? '' : 's'}` +
+        (report.blockedRequests.length > 0 ? `, blocked ${report.blockedRequests.length} request(s)` : '') +
+        (report.stoppedBecause ? `; stopped: ${report.stoppedBecause}` : '')
+    );
+
     if (report.rejected.length > 0) {
       await store.log(job.id, 'warn', `${report.rejected.length} rows were not usable`, {
         // Reasons only. The rows themselves are untrusted page content and
@@ -379,6 +408,11 @@ export async function runOneJob(options: RunJobOptions): Promise<RunOutcome> {
           acc[r.reason] = (acc[r.reason] ?? 0) + 1;
           return acc;
         }, {}),
+        // The exception to "reasons only": a failed or refused PAGE. Those
+        // details are our own wording about the address that was configured
+        // and the status code that came back, never text taken from the page,
+        // and they are the one thing that explains an empty run.
+        pageProblems: pageProblems(report.rejected),
       });
     }
 
