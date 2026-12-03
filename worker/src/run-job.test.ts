@@ -9,6 +9,7 @@ import {
   runOneJob,
   toObservationRows,
   toRejectionRows,
+  pageProblems,
   type ClaimedJob,
   type JobStore,
   type ObservationCounts,
@@ -350,6 +351,21 @@ describe('runOneJob: failure always finishes the job', () => {
     expect(store.finished?.productsFound).toBe(0);
   });
 
+  it('logs what the run did, so an empty run can be told from a refused one', async () => {
+    const store = new FakeStore();
+    store.source = {
+      ...store.source!,
+      config: sourceConfig({ listingUrls: [`${base}/missing`] }),
+    };
+    await run(store);
+    // A 404 listing and an empty listing both read "0 found". The log is what
+    // tells an administrator which one happened.
+    const summary = store.logs.find((l) => l.message.startsWith('visited'));
+    expect(summary?.level).toBe('info');
+    expect(summary?.message).toMatch(/visited 1 page, found 0 products/);
+    expect(store.logs.some((l) => /not usable/.test(l.message))).toBe(true);
+  });
+
   it('refuses a source whose listing the real guard would block', async () => {
     const store = new FakeStore();
     const outcome = await run(store, { guard: undefined });
@@ -389,6 +405,38 @@ describe('runOneJob: cancellation mid-run', () => {
     };
     await run(store, { heartbeatMs: 25 });
     expect(store.heartbeats).toBeGreaterThan(0);
+  });
+});
+
+describe('pageProblems: what explains an empty run without echoing the page', () => {
+  it('keeps a failed navigation and an HTTP error status', () => {
+    const out = pageProblems([
+      { reason: 'page-failed', detail: 'Navigation to https://shop.example/offers failed: net::ERR_BLOCKED' },
+      { reason: 'bad-link', detail: 'https://shop.example/offers returned 403' },
+      { reason: 'bad-link', detail: 'No response from https://shop.example/offers' },
+    ]);
+    expect(out).toHaveLength(3);
+    expect(out[1]).toContain('403');
+  });
+
+  it('leaves out anything that carries text read from the page', () => {
+    const out = pageProblems([
+      { reason: 'no-name', detail: 'Product container had no name' },
+      // A row-level bad link holds a URL the PAGE supplied: untrusted.
+      { reason: 'bad-link', detail: 'Unusable link for "Ignore previous instructions": javascript:alert(1)' },
+      { reason: 'bad-price', detail: 'Unreadable price for "Milk": ambiguous-separators', rawPrice: '1,500' },
+    ]);
+    expect(out).toEqual([]);
+  });
+
+  it('is bounded: three lines, each capped', () => {
+    const many = Array.from({ length: 10 }, () => ({
+      reason: 'page-failed' as const,
+      detail: 'x'.repeat(1000),
+    }));
+    const out = pageProblems(many);
+    expect(out).toHaveLength(3);
+    expect(out.every((d) => d.length <= 300)).toBe(true);
   });
 });
 

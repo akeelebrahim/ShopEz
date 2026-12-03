@@ -198,10 +198,15 @@ export async function cancelJob(jobId: string): Promise<void> {
 export async function listJobLogs(jobId: string, limit = 50) {
   const { data, error } = await supabase
     .from('scraping_logs')
-    .select('level, message, created_at')
+    .select('level, message, details, created_at')
     .eq('job_id', jobId)
     .order('created_at', { ascending: false })
     .limit(limit);
   fail('Could not load the job log', error);
-  return (data ?? []) as unknown as { level: string; message: string; created_at: string }[];
+  return (data ?? []) as unknown as {
+    level: string;
+    message: string;
+    details: unknown;
+    created_at: string;
+  }[];
 }
