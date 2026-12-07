@@ -18,7 +18,7 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Search, Grid3X3, List as ListIcon, ExternalLink, Loader2, AlertTriangle,
-  Clock, CheckCircle2, XCircle, Plus,
+  Clock, CheckCircle2, XCircle, Plus, Package,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -131,66 +131,64 @@ function AddToListPanel({ offer, onClose }: { offer: Offer; onClose: () => void 
 
 function OfferCard({ offer, onAdd }: { offer: Offer; onAdd: (o: Offer) => void }) {
   return (
-    <Card className="group hover:shadow-md transition-all duration-200 overflow-hidden">
-      <div className="aspect-square bg-muted/50 flex items-center justify-center relative">
+    <Card className="group overflow-hidden rounded-2xl border-border/80 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
+      <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-gradient-to-br from-muted/40 to-primary-50/70 p-4">
         {offer.image_url ? (
-          // Referrer withheld: the store does not need to be told which of our
-          // pages a viewer is on.
           <img
             src={offer.image_url}
             alt={offer.name}
             loading="lazy"
             referrerPolicy="no-referrer"
-            className="w-full h-full object-contain"
+            className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
-          <span className="text-5xl">📦</span>
+          <Package className="h-12 w-12 text-primary-200" aria-hidden="true" />
         )}
-        <div className="absolute top-2 left-2">
+        <div className="absolute left-3 top-3">
           <FreshnessBadge offer={offer} />
         </div>
+        <a
+          href={offer.product_url}
+          target="_blank"
+          rel="noreferrer noopener nofollow"
+          className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/90 text-muted-foreground shadow-sm transition-colors hover:text-primary-700"
+          aria-label={`Open ${offer.name} at ${offer.store}`}
+        >
+          <ExternalLink className="h-4 w-4" />
+        </a>
       </div>
-      <CardContent className="p-3">
-        <div className="space-y-1.5">
-          <h3 className="text-sm font-medium leading-tight line-clamp-2" title={offer.name}>
-            {offer.name}
-          </h3>
-          {offer.name_ar && (
-            <p className="text-xs text-muted-foreground line-clamp-1" dir="rtl">{offer.name_ar}</p>
-          )}
-          <div className="flex items-baseline gap-1.5 flex-wrap">
-            <span className={cn(
-              'text-lg font-bold',
-              offer.price_fils === null ? 'text-muted-foreground text-sm font-normal' : 'text-primary-600'
+      <CardContent className="p-4">
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-foreground" title={offer.name}>
+              {offer.name}
+            </h3>
+            {offer.name_ar && (
+              <p className="mt-1 line-clamp-1 text-xs text-muted-foreground" dir="rtl">{offer.name_ar}</p>
+            )}
+          </div>
+          <Badge variant="secondary" className="max-w-24 shrink-0 truncate rounded-full">{offer.store}</Badge>
+        </div>
+        <div className="flex min-h-12 items-end justify-between gap-2 border-t border-border/70 pt-3">
+          <div className="min-w-0">
+            <p className={cn(
+              'text-xl font-bold tracking-tight',
+              offer.price_fils === null ? 'text-sm font-medium text-muted-foreground' : 'text-primary-700'
             )}>
               {offerPriceLabel(offer)}
-            </span>
-            {offer.pack_size && <span className="text-xs text-muted-foreground">{offer.pack_size}</span>}
+            </p>
+            {offer.pack_size && <p className="mt-0.5 truncate text-xs text-muted-foreground">{offer.pack_size}</p>}
           </div>
-          <p className="text-[11px] text-muted-foreground leading-snug">{freshnessLabel(offer)}</p>
-          <div className="flex items-center justify-between pt-1 gap-2">
-            <Badge variant="secondary" className="text-[10px] truncate">{offer.store}</Badge>
-            <div className="flex items-center gap-1">
-              <a
-                href={offer.product_url}
-                target="_blank"
-                rel="noreferrer noopener nofollow"
-                className="p-1.5 text-muted-foreground hover:text-foreground"
-                aria-label={`Open ${offer.name} at ${offer.store}`}
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-7 text-xs text-primary-600 hover:text-primary-700 hover:bg-primary-50"
-                onClick={() => onAdd(offer)}
-              >
-                + Add
-              </Button>
-            </div>
-          </div>
+          <Button
+            size="sm"
+            className="min-h-10 shrink-0 rounded-xl px-3"
+            onClick={() => onAdd(offer)}
+            aria-label={`Add ${offer.name} to a shopping list`}
+          >
+            <Plus className="mr-1.5 h-4 w-4" /> Add
+          </Button>
         </div>
+        <p className="mt-3 border-t border-border/70 pt-2.5 text-xs leading-5 text-muted-foreground">{freshnessLabel(offer)}</p>
       </CardContent>
     </Card>
   );
@@ -233,70 +231,92 @@ export function CataloguePage() {
   }, [offers.data, sortBy]);
 
   return (
-    <div className="space-y-4 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Prices</h1>
-          <p className="text-sm text-muted-foreground">
-            {offers.loading
-              ? 'Loading…'
-              : offers.error
-                ? 'Could not load prices'
-                : `${rows.length} ${rows.length === 1 ? 'item' : 'items'} read from store pages`}
-          </p>
+    <div className="space-y-6 animate-fade-in">
+      <section className="relative overflow-hidden rounded-3xl border border-primary-100 bg-gradient-to-br from-primary-50 via-white to-emerald-50 px-5 py-6 sm:px-8 sm:py-8">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-primary-700">Shop smarter</p>
+            <h1 className="text-balance text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Price catalogue</h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+              Compare the prices we&apos;ve seen across your stores, then add an item to your next list.
+            </p>
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/80 px-4 py-3 shadow-sm sm:min-w-48">
+            <div>
+              <p className="text-2xl font-bold tracking-tight text-foreground">{offers.loading ? '—' : rows.length}</p>
+              <p className="text-xs text-muted-foreground">{rows.length === 1 ? 'observed item' : 'observed items'}</p>
+            </div>
+            <Package className="h-5 w-5 text-primary-600" aria-hidden="true" />
+          </div>
         </div>
-        <div className="flex gap-1.5">
-          <button
-            onClick={() => setView('grid')}
-            className={cn('p-2 rounded-lg', view === 'grid' ? 'bg-primary-600 text-white' : 'bg-muted text-muted-foreground')}
-            aria-label="Grid view"
-            aria-pressed={view === 'grid'}
-          >
-            <Grid3X3 className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => setView('list')}
-            className={cn('p-2 rounded-lg', view === 'list' ? 'bg-primary-600 text-white' : 'bg-muted text-muted-foreground')}
-            aria-label="List view"
-            aria-pressed={view === 'list'}
-          >
-            <ListIcon className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
+      </section>
 
-      {/* Filters */}
-      <div className="flex gap-2 flex-wrap">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search by name, in English or Arabic..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
-          />
+      <section aria-label="Catalogue filters" className="rounded-2xl border border-border bg-white p-3 shadow-sm sm:p-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="relative min-w-0 flex-1">
+            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input
+              placeholder="Search products in English or Arabic"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="h-11 rounded-xl pl-10 text-base"
+              aria-label="Search products in English or Arabic"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <select
+              value={store ?? ''}
+              onChange={(e) => setStore(e.target.value || null)}
+              className="h-11 min-w-0 rounded-xl border border-input bg-white px-3 text-sm sm:min-w-36"
+              aria-label="Filter by store"
+            >
+              <option value="">All stores</option>
+              {(stores.data ?? []).map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+              className="h-11 min-w-0 rounded-xl border border-input bg-white px-3 text-sm sm:min-w-44"
+              aria-label="Sort products"
+            >
+              <option value="price-asc">Price: low to high</option>
+              <option value="price-desc">Price: high to low</option>
+              <option value="name">Name: A to Z</option>
+              <option value="seen">Recently seen</option>
+            </select>
+            <div className="col-span-2 flex rounded-xl bg-muted p-1 sm:col-span-1">
+              <button
+                type="button"
+                onClick={() => setView('grid')}
+                className={cn('flex h-9 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors sm:flex-none', view === 'grid' ? 'bg-white text-primary-700 shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+                aria-label="Grid view"
+                aria-pressed={view === 'grid'}
+              >
+                <Grid3X3 className="h-4 w-4" /> <span className="sm:hidden">Grid</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('list')}
+                className={cn('flex h-9 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors sm:flex-none', view === 'list' ? 'bg-white text-primary-700 shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+                aria-label="List view"
+                aria-pressed={view === 'list'}
+              >
+                <ListIcon className="h-4 w-4" /> <span className="sm:hidden">List</span>
+              </button>
+            </div>
+          </div>
         </div>
-        <select
-          value={store ?? ''}
-          onChange={(e) => setStore(e.target.value || null)}
-          className="rounded-md border border-input bg-white px-3 py-2 text-sm"
-          aria-label="Store"
-        >
-          <option value="">All stores</option>
-          {(stores.data ?? []).map(s => <option key={s} value={s}>{s}</option>)}
-        </select>
-        <select
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-          className="rounded-md border border-input bg-white px-3 py-2 text-sm"
-          aria-label="Sort by"
-        >
-          <option value="price-asc">Cheapest first</option>
-          <option value="price-desc">Dearest first</option>
-          <option value="name">By name</option>
-          <option value="seen">Most recently seen</option>
-        </select>
-      </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 text-xs text-muted-foreground">
+          <span>
+            {offers.loading ? 'Loading observed prices…' : offers.error ? 'Could not load prices' : `${rows.length} ${rows.length === 1 ? 'result' : 'results'} from real store pages`}
+          </span>
+          {(searchQuery || store) && (
+            <button type="button" className="min-h-10 rounded-lg px-3 font-medium text-primary-700 hover:bg-primary-50" onClick={() => { setSearchQuery(''); setStore(null); }}>
+              Clear filters
+            </button>
+          )}
+        </div>
+      </section>
 
       {offers.error ? (
         <Card>
