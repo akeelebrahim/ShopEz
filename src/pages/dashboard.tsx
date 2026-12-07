@@ -8,7 +8,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   ListChecks, ShoppingCart, TrendingUp, Package, Plus,
-  ArrowRight, Clock, Users, CheckCircle2, AlertCircle
+  ArrowRight, CheckCircle2, AlertCircle
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -49,94 +49,88 @@ export function DashboardPage() {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* Welcome Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">
-            {getGreeting()}, {user?.display_name?.split(' ')[0]} 👋
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Here's what's happening with your shopping today.
-          </p>
+    <div className="space-y-7 animate-fade-in">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary-800 via-primary-700 to-primary-600 px-6 py-7 text-white shadow-lg sm:px-8 sm:py-9">
+        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border-[36px] border-white/10" />
+        <div className="pointer-events-none absolute bottom-[-5rem] right-36 h-48 w-48 rounded-full bg-white/5" />
+        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-xl">
+            <p className="mb-3 text-sm font-semibold tracking-wide text-primary-100">YOUR SHOPPING SPACE</p>
+            <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
+              {getGreeting()}, {user?.display_name?.split(' ')[0] || 'there'}
+            </h1>
+            <p className="mt-3 max-w-lg text-sm leading-6 text-primary-50 sm:text-base">
+              Keep your lists moving and make your next shop a little easier.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button className="min-h-11 bg-white text-primary-800 hover:bg-primary-50" asChild>
+              <Link to="/lists/new">
+                <Plus className="mr-2 h-4 w-4" />
+                Create a list
+              </Link>
+            </Button>
+            <Button variant="outline" className="min-h-11 border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white" asChild>
+              <Link to="/catalogue">
+                <ShoppingCart className="mr-2 h-4 w-4" />
+                Explore prices
+              </Link>
+            </Button>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <Button asChild>
-            <Link to="/lists/new">
-              <Plus className="w-4 h-4 mr-2" />
-              New List
-            </Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link to="/catalogue">
-              <ShoppingCart className="w-4 h-4 mr-2" />
-              Browse Products
-            </Link>
-          </Button>
-        </div>
-      </div>
+      </section>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-primary-50 text-primary-600">
-                <ListChecks className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{stats.activeLists}</p>
-                <p className="text-xs text-muted-foreground">Active Lists</p>
-              </div>
+      <section aria-label="Shopping overview" className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        <Card className="border-primary-100 bg-gradient-to-br from-white to-primary-50/70 shadow-sm">
+          <CardContent className="p-4 sm:p-5">
+            <div className="mb-5 flex items-center justify-between">
+              <span className="rounded-xl bg-primary-100 p-2.5 text-primary-700"><ListChecks className="h-5 w-5" /></span>
+              <span className="text-xs font-medium text-muted-foreground">IN PROGRESS</span>
             </div>
+            <p className="text-3xl font-bold tracking-tight">{stats.activeLists}</p>
+            <p className="mt-1 text-sm text-muted-foreground">Active lists</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-green-50 text-green-600">
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{stats.completed}</p>
-                <p className="text-xs text-muted-foreground">Completed</p>
-              </div>
+        <Card className="shadow-sm">
+          <CardContent className="p-4 sm:p-5">
+            <div className="mb-5 flex items-center justify-between">
+              <span className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700"><CheckCircle2 className="h-5 w-5" /></span>
+              <span className="text-xs font-medium text-muted-foreground">ALL TIME</span>
             </div>
+            <p className="text-3xl font-bold tracking-tight">{stats.completed}</p>
+            <p className="mt-1 text-sm text-muted-foreground">Lists completed</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-blue-50 text-blue-600">
-                <TrendingUp className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{formatBHD(stats.totalSpent)}</p>
-                <p className="text-xs text-muted-foreground">Total Spent</p>
-              </div>
+        <Card className="shadow-sm">
+          <CardContent className="p-4 sm:p-5">
+            <div className="mb-5 flex items-center justify-between">
+              <span className="rounded-xl bg-sky-50 p-2.5 text-sky-700"><TrendingUp className="h-5 w-5" /></span>
+              <span className="text-xs font-medium text-muted-foreground">RECORDED</span>
             </div>
+            <p className="text-2xl font-bold tracking-tight sm:text-3xl">{formatBHD(stats.totalSpent)}</p>
+            <p className="mt-1 text-sm text-muted-foreground">Total spent</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-amber-50 text-amber-600">
-                <Package className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{offers.loading ? '—' : stats.offers}</p>
-                <p className="text-xs text-muted-foreground">Prices seen</p>
-              </div>
+        <Card className="shadow-sm">
+          <CardContent className="p-4 sm:p-5">
+            <div className="mb-5 flex items-center justify-between">
+              <span className="rounded-xl bg-amber-50 p-2.5 text-amber-700"><Package className="h-5 w-5" /></span>
+              <span className="text-xs font-medium text-muted-foreground">OBSERVED</span>
             </div>
+            <p className="text-3xl font-bold tracking-tight">{offers.loading ? '—' : stats.offers}</p>
+            <p className="mt-1 text-sm text-muted-foreground">Prices available</p>
           </CardContent>
         </Card>
-      </div>
+      </section>
 
       {/* Active Shopping Lists */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-base">Active Shopping Lists</CardTitle>
-          <Button variant="ghost" size="sm" asChild>
+        <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
+          <div>
+            <CardTitle className="text-lg">Your active lists</CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground">Pick up where you left off.</p>
+          </div>
+          <Button variant="ghost" size="sm" className="shrink-0" asChild>
             <Link to="/lists">
               View All <ArrowRight className="w-4 h-4 ml-1" />
             </Link>
@@ -161,7 +155,7 @@ export function DashboardPage() {
             const progress = count ? Math.round((purchased / count) * 100) : 0;
             return (
               <Link key={list.id} to={`/lists/${list.id}`} className="block">
-                <div className="flex items-center gap-4 p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors">
+                <div className="flex items-center gap-4 rounded-xl border border-border/80 bg-white p-4 transition-all hover:border-primary-200 hover:bg-primary-50/30 hover:shadow-sm">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="font-medium text-sm truncate">{list.name}</h3>
@@ -197,9 +191,12 @@ export function DashboardPage() {
       {/* Two Column: Recent Activity & Notifications */}
       <div className="grid md:grid-cols-2 gap-6">
         {/* Prices the worker has actually read */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-base">Recently Seen Prices</CardTitle>
+        <Card className="rounded-2xl shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
+            <div>
+              <CardTitle className="text-lg">Recently seen prices</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">The latest prices read from stores.</p>
+            </div>
             <Button variant="ghost" size="sm" asChild>
               <Link to="/catalogue">Browse All</Link>
             </Button>
@@ -240,9 +237,12 @@ export function DashboardPage() {
         </Card>
 
         {/* Notifications */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-base">Recent Notifications</CardTitle>
+        <Card className="rounded-2xl shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
+            <div>
+              <CardTitle className="text-lg">Recent notifications</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">Updates from your shopping activity.</p>
+            </div>
             <Button variant="ghost" size="sm" asChild>
               <Link to="/notifications">View All</Link>
             </Button>
