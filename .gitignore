@@ -1,0 +1,10 @@
+node_modules/
+.next/
+dist/
+build/
+*.log
+
+# Local environment files, never credentials in Git
+.env
+.env.*
+!.env.example

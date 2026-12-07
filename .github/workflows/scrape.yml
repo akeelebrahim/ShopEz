@@ -1,0 +1,81 @@
+# ===========================================
+# The scrape worker, on a schedule
+# ===========================================
+#
+# ShopEz has no server. Vercel cannot host this: a serverless request ends and
+# the browser dies with it, which is exactly the assumption the brief forbids.
+# So the worker runs here, as a scheduled job, and the queue in migration 003
+# is what makes that safe:
+#
+#  * The schedule lives in the DATABASE, not in this cron. This workflow only
+#    wakes the worker up; `enqueue_due_scrapes` decides what is actually due,
+#    per source, in Asia/Bahrain.
+#  * A run that is missed, cancelled or late costs nothing. `next_scrape_slot`
+#    skips the windows that passed instead of queueing one run per window.
+#  * Two overlapping runs cannot scrape the same source twice: a partial
+#    unique index allows one active job per source, and claiming uses
+#    FOR UPDATE SKIP LOCKED.
+#  * A run killed mid-job leaves its lease to expire, and the next run
+#    reclaims the job rather than losing it.
+#
+# This deliberately does NOT trigger on pull_request. The job needs the
+# service-role key, and a workflow that runs on pull_request can be reached by
+# a fork, which must never see that secret.
+
+name: Scrape sources
+
+on:
+  schedule:
+    # Every six hours. 02:10, 08:10, 14:10, 20:10 UTC is 05:10, 11:10, 17:10
+    # and 23:10 in Bahrain. The ten minutes are deliberate: GitHub delays jobs
+    # scheduled on the hour, when everyone else's are queued too.
+    - cron: '10 2,8,14,20 * * *'
+  # So the owner can run it now without waiting for the next slot.
+  workflow_dispatch:
+
+# One run at a time. A queued run waits rather than doubling up; the database
+# would refuse the duplicate work anyway, but this keeps the logs readable.
+concurrency:
+  group: scrape-worker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    # Generous enough for several sources, short enough that a hung run is
+    # killed and its lease reclaimed rather than burning the free allowance.
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        # Only Chromium, and only its system libraries. Installing every
+        # browser would triple the setup time for no gain.
+        run: npx playwright install --with-deps chromium
+
+      - name: Run one pass
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          # A server secret. It is never given a VITE_ prefix and never
+          # reaches the frontend bundle, where every VITE_ value is public.
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::This workflow needs the repository secrets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY."
+            echo "Add them under Settings > Secrets and variables > Actions."
+            echo "Without them the worker would start and quietly do nothing, which looks exactly like an empty queue."
+            exit 1
+          fi
+          npm run worker:once

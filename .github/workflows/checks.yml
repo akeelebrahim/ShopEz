@@ -1,0 +1,60 @@
+# ===========================================
+# The checks that already exist, run automatically
+# ===========================================
+#
+# These are the same three commands CLAUDE.md records as the verified ones.
+# Nothing new is invented here; the point is that they run on every push and
+# pull request instead of only on whoever happens to remember.
+#
+# This matters for this repository in particular: several of its invariants
+# are the kind a person cannot eyeball in a diff — that BHD 0.650 is 650 fils
+# and not 650 dinars, that the guard still refuses a redirect to a private
+# address, that a failed read leaves a stored price alone. A test suite that
+# only runs locally protects none of that at merge time.
+#
+# Free on public repositories, and it makes no model or API calls.
+
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A new push supersedes the previous run on the same ref: there is no value in
+# testing a commit nobody will merge.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Chromium
+        # The extraction tests drive a real browser. Skipping them here would
+        # leave the part most likely to break untested.
+        run: npx playwright install --with-deps chromium
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
