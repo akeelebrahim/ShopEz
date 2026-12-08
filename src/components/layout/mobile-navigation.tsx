@@ -85,7 +85,7 @@ export function AppHeader({ onMenuClick, title, unreadNotifications }: AppHeader
         >
           <Bell className="w-5 h-5" aria-hidden="true" />
           {unreadNotifications > 0 && (
-            <span className="absolute top-1.5 right-1.5 flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-accent text-white text-[10px] font-bold">
+            <span className="absolute top-1.5 right-1.5 flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-accent text-white text-xs font-bold">
               {unreadNotifications}
             </span>
           )}

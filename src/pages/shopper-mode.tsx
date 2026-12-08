@@ -16,10 +16,10 @@
 // The price the shopper types is parsed by `parseBhd`, which rejects an
 // ambiguous amount instead of guessing. "0.650" is 650 fils, never 650 dinars.
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  ChevronLeft, CheckCircle2, XCircle, AlertTriangle, SkipForward,
+  ChevronLeft, ChevronDown, CheckCircle2, XCircle, AlertTriangle, SkipForward,
   Package, ArrowRight, RotateCcw, MessageSquare, Loader2
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -82,16 +82,29 @@ function PurchaseDialog({
     onConfirm({ priceFils: parsed.value.fils, quantity: qty, notes, replacement });
   };
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) onCancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [busy, onCancel]);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
       <div className="absolute inset-0 bg-foreground/50" onClick={busy ? undefined : onCancel} />
-      <div className="relative w-full sm:max-w-md bg-background rounded-t-2xl sm:rounded-2xl p-6 space-y-4 animate-fade-in">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="purchase-title"
+        className="relative w-full sm:max-w-md max-h-[92dvh] overflow-y-auto bg-background rounded-t-2xl sm:rounded-2xl p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-4 animate-fade-in"
+      >
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center">
             <CheckCircle2 className="w-6 h-6 text-primary-700" />
           </div>
           <div>
-            <h3 className="font-semibold">{item.product?.name || item.custom_name}</h3>
+            <h3 id="purchase-title" className="font-semibold">{item.product?.name || item.custom_name}</h3>
             <p className="text-sm text-muted-foreground">Record what you paid</p>
           </div>
         </div>
@@ -141,6 +154,7 @@ function PurchaseDialog({
               value={replacement}
               onChange={(e) => setReplacement(e.target.value)}
               placeholder="e.g., different brand or size"
+              className="h-12 text-base"
             />
           </div>
 
@@ -153,6 +167,7 @@ function PurchaseDialog({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Optional notes..."
+              className="h-12 text-base"
             />
           </div>
         </div>
@@ -193,8 +208,8 @@ function ShopperProductCard({
     )}>
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
-          <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center text-2xl shrink-0">
-            {item.product?.category?.icon || <Package className="w-6 h-6 text-muted-foreground" aria-hidden="true" />}
+          <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center shrink-0">
+            <Package className="w-6 h-6 text-muted-foreground" aria-hidden="true" />
           </div>
 
           <div className="flex-1 min-w-0">
@@ -254,34 +269,34 @@ function ShopperProductCard({
             <button
               onClick={() => onPurchase(item)}
               disabled={busy}
-              className="flex flex-col items-center gap-1 p-3 rounded-xl bg-primary-50 text-primary-700 hover:bg-primary-100 active:bg-primary-200 transition-colors border border-primary-200 disabled:opacity-50"
+              className="flex min-h-16 flex-col items-center justify-center gap-1 px-1 rounded-xl bg-primary-50 text-primary-700 hover:bg-primary-100 active:bg-primary-200 transition-colors border border-primary-200 disabled:opacity-50"
             >
-              <CheckCircle2 className="w-5 h-5" />
-              <span className="text-[10px] font-semibold">Bought</span>
+              <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
+              <span className="text-xs font-semibold">Bought</span>
             </button>
             <button
               onClick={() => onStatusChange(item.id, 'unavailable')}
               disabled={busy}
-              className="flex flex-col items-center gap-1 p-3 rounded-xl bg-accent/10 text-accent hover:bg-accent/10 active:bg-accent/20 transition-colors border border-accent/30 disabled:opacity-50"
+              className="flex min-h-16 flex-col items-center justify-center gap-1 px-1 rounded-xl bg-accent/10 text-accent hover:bg-accent/20 active:bg-accent/30 transition-colors border border-accent/30 disabled:opacity-50"
             >
-              <XCircle className="w-5 h-5" />
-              <span className="text-[10px] font-semibold">Missing</span>
+              <XCircle className="w-5 h-5" aria-hidden="true" />
+              <span className="text-xs font-semibold">Missing</span>
             </button>
             <button
               onClick={() => onPurchase(item)}
               disabled={busy}
-              className="flex flex-col items-center gap-1 p-3 rounded-xl bg-warning/5 text-warning hover:bg-warning/10 active:bg-warning/20 transition-colors border border-warning/30 disabled:opacity-50"
+              className="flex min-h-16 flex-col items-center justify-center gap-1 px-1 rounded-xl bg-warning/5 text-warning hover:bg-warning/10 active:bg-warning/20 transition-colors border border-warning/30 disabled:opacity-50"
             >
-              <AlertTriangle className="w-5 h-5" />
-              <span className="text-[10px] font-semibold">Replace</span>
+              <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+              <span className="text-xs font-semibold">Replace</span>
             </button>
             <button
               onClick={() => onStatusChange(item.id, 'skipped')}
               disabled={busy}
-              className="flex flex-col items-center gap-1 p-3 rounded-xl bg-muted/50 text-muted-foreground hover:bg-muted active:bg-border transition-colors border border-border disabled:opacity-50"
+              className="flex min-h-16 flex-col items-center justify-center gap-1 px-1 rounded-xl bg-muted/50 text-muted-foreground hover:bg-muted active:bg-border transition-colors border border-border disabled:opacity-50"
             >
-              <SkipForward className="w-5 h-5" />
-              <span className="text-[10px] font-semibold">Skip</span>
+              <SkipForward className="w-5 h-5" aria-hidden="true" />
+              <span className="text-xs font-semibold">Skip</span>
             </button>
           </div>
         )}
@@ -291,7 +306,7 @@ function ShopperProductCard({
             <button
               onClick={() => onStatusChange(item.id, 'pending')}
               disabled={busy}
-              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
+              className="flex min-h-11 items-center gap-1.5 pr-3 text-sm text-muted-foreground hover:text-foreground disabled:opacity-50"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Undo
@@ -438,9 +453,15 @@ export function ShopperModePage() {
   return (
     <div className="min-h-screen bg-muted/30 pb-24">
       {/* Shopper Header */}
-      <div className="sticky top-0 z-30 bg-background border-b border-border shadow-sm">
+      <div className="sticky top-0 z-30 bg-background border-b border-border shadow-sm pt-[env(safe-area-inset-top)]">
         <div className="flex items-center gap-3 px-4 h-14">
-          <Button variant="ghost" size="icon" onClick={() => navigate(`/lists/${listId}`)}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-11 w-11 -ml-2"
+            aria-label="Back to the list"
+            onClick={() => navigate(`/lists/${listId}`)}
+          >
             <ChevronLeft className="w-5 h-5" />
           </Button>
           <div className="flex-1 min-w-0">
@@ -449,7 +470,7 @@ export function ShopperModePage() {
           </div>
           <div className="text-right">
             <p className="text-sm font-bold text-primary-600">{formatBHD(runningTotal)}</p>
-            <p className="text-[10px] text-muted-foreground">spent so far</p>
+            <p className="text-xs text-muted-foreground">spent so far</p>
           </div>
         </div>
         <div className="px-4 pb-2">
@@ -526,12 +547,15 @@ export function ShopperModePage() {
           <div>
             <button
               onClick={() => setShowCompleted(!showCompleted)}
-              className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-2 w-full"
+              className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex min-h-11 items-center gap-2 w-full"
               aria-expanded={showCompleted}
             >
-              <CheckCircle2 className="w-3.5 h-3.5 text-primary-700" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-primary-700" aria-hidden="true" />
               Done ({completedItems.length})
-              <span className="ml-auto">{showCompleted ? '▼' : '▶'}</span>
+              <ChevronDown
+                className={cn('ml-auto w-4 h-4 transition-transform', !showCompleted && '-rotate-90')}
+                aria-hidden="true"
+              />
             </button>
             {showCompleted && (
               <div className="space-y-2">
@@ -562,12 +586,12 @@ export function ShopperModePage() {
           <div className="flex items-center gap-4 text-center">
             <div>
               <p className="text-lg font-bold text-primary-700">{purchasedCount}</p>
-              <p className="text-[10px] text-muted-foreground">Bought</p>
+              <p className="text-xs text-muted-foreground">Bought</p>
             </div>
             <div className="w-px h-8 bg-border" />
             <div>
               <p className="text-lg font-bold text-muted-foreground">{pendingItems.length}</p>
-              <p className="text-[10px] text-muted-foreground">Left</p>
+              <p className="text-xs text-muted-foreground">Left</p>
             </div>
           </div>
         </div>

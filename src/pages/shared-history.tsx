@@ -139,7 +139,7 @@ export function SharedWithMePage() {
                             <h3 className="font-semibold text-sm">{list.name}</h3>
                             <Badge variant="success">{list.status}</Badge>
                             {roles.data?.get(list.id) && (
-                              <Badge variant="secondary" className="text-[10px]">
+                              <Badge variant="secondary">
                                 {roles.data.get(list.id)}
                               </Badge>
                             )}

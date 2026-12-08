@@ -35,20 +35,20 @@ import type { ShoppingList } from '@/types';
 function FreshnessBadge({ offer }: { offer: Offer }) {
   if (offer.freshness === 'fresh') {
     return (
-      <Badge variant="success" className="text-[10px] gap-1">
+      <Badge variant="success" className="gap-1">
         <CheckCircle2 className="w-3 h-3" /> fresh
       </Badge>
     );
   }
   if (offer.freshness === 'stale') {
     return (
-      <Badge variant="skipped" className="text-[10px] gap-1">
+      <Badge variant="skipped" className="gap-1">
         <Clock className="w-3 h-3" /> last known
       </Badge>
     );
   }
   return (
-    <Badge variant="unavailable" className="text-[10px] gap-1">
+    <Badge variant="unavailable" className="gap-1">
       <XCircle className="w-3 h-3" /> unreadable
     </Badge>
   );
@@ -157,7 +157,7 @@ function OfferCard({ offer, onAdd }: { offer: Offer; onAdd: (o: Offer) => void }
       </div>
       <CardContent className="p-3 flex-1">
         <div className="flex h-full flex-col gap-1.5">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground truncate">{offer.store}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground truncate">{offer.store}</p>
           <h3 className="text-sm font-medium leading-snug line-clamp-2" title={offer.name}>
             {offer.name}
           </h3>
