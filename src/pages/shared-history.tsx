@@ -24,12 +24,12 @@ function Failed({ error, onRetry }: { error: string; onRetry: () => void }) {
   return (
     <Card>
       <CardContent className="p-4 flex items-start gap-3">
-        <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+        <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
         <div className="flex-1">
           <p className="text-sm font-medium">That did not load</p>
           <p className="text-xs text-muted-foreground mt-0.5 break-words">{error}</p>
         </div>
-        <Button variant="outline" size="sm" onClick={onRetry}>Try again</Button>
+        <Button variant="outline" className="h-11" onClick={onRetry}>Try again</Button>
       </CardContent>
     </Card>
   );
@@ -62,27 +62,25 @@ export function SharedWithMePage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div>
-        <h1 className="text-2xl font-bold">Shared With Me</h1>
-        <p className="text-sm text-muted-foreground">Shopping lists other people shared with you</p>
-      </div>
+      <header>
+        <h1 className="font-display text-3xl font-semibold tracking-tight">Shared with me</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Shopping lists other people shared with you</p>
+      </header>
 
-      {problem && <p className="text-sm text-red-600">{problem}</p>}
+      {problem && <p role="alert" className="text-sm text-accent">{problem}</p>}
 
       {invites.error && <Failed error={invites.error} onRetry={invites.reload} />}
 
       {pending.length > 0 && (
         <div>
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-            Pending Invitations
-          </h2>
+          <h2 className="font-display text-lg font-semibold mb-3">Pending invitations</h2>
           <div className="space-y-3">
             {pending.map(invite => (
-              <Card key={invite.id} className="border-amber-200 bg-amber-50/30">
+              <Card key={invite.id} className="border-warning/30 bg-warning/5">
                 <CardContent className="p-4">
                   <div className="flex items-start gap-3">
-                    <div className="p-2 rounded-full bg-amber-100">
-                      <UserPlus className="w-5 h-5 text-amber-600" />
+                    <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center shrink-0">
+                      <UserPlus className="w-5 h-5 text-warning" aria-hidden="true" />
                     </div>
                     <div className="flex-1">
                       <h3 className="font-semibold">A list you were invited to</h3>
@@ -93,10 +91,10 @@ export function SharedWithMePage() {
                         You will see the list, its items and who else is on it once you accept.
                       </p>
                       <div className="flex gap-2 mt-3">
-                        <Button size="sm" disabled={busy === invite.list_id} onClick={() => respond(invite.list_id, true)}>
+                        <Button className="h-11" disabled={busy === invite.list_id} onClick={() => respond(invite.list_id, true)}>
                           Accept
                         </Button>
-                        <Button size="sm" variant="outline" disabled={busy === invite.list_id} onClick={() => respond(invite.list_id, false)}>
+                        <Button className="h-11" variant="outline" disabled={busy === invite.list_id} onClick={() => respond(invite.list_id, false)}>
                           Decline
                         </Button>
                       </div>
@@ -110,9 +108,7 @@ export function SharedWithMePage() {
       )}
 
       <div>
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-          Active Lists
-        </h2>
+        <h2 className="font-display text-lg font-semibold mb-3">Active lists</h2>
         {lists.error ? (
           <Failed error={lists.error} onRetry={lists.reload} />
         ) : lists.loading && shared.length === 0 ? (
@@ -127,19 +123,23 @@ export function SharedWithMePage() {
               const purchased = list.purchased_count ?? 0;
               const progress = count ? Math.round((purchased / count) * 100) : 0;
               return (
-                <Link key={list.id} to={`/shopper/${list.id}`}>
-                  <Card className="hover:shadow-md transition-all">
+                <Link
+                  key={list.id}
+                  to={`/shopper/${list.id}`}
+                  className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Card className="hover:border-primary-300 hover:shadow-md transition-all">
                     <CardContent className="p-4">
                       <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-full bg-primary-100">
-                          <Users className="w-5 h-5 text-primary-600" />
+                        <div className="w-10 h-10 rounded-xl bg-primary-100 text-primary-700 flex items-center justify-center shrink-0">
+                          <Users className="w-5 h-5" aria-hidden="true" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="font-semibold text-sm">{list.name}</h3>
                             <Badge variant="success">{list.status}</Badge>
                             {roles.data?.get(list.id) && (
-                              <Badge variant="secondary" className="text-[10px]">
+                              <Badge variant="secondary">
                                 {roles.data.get(list.id)}
                               </Badge>
                             )}
@@ -161,9 +161,12 @@ export function SharedWithMePage() {
           </div>
         ) : (
           <Card>
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <Users className="w-10 h-10 text-muted-foreground/50 mb-3" />
-              <p className="text-sm text-muted-foreground">No shared lists yet</p>
+            <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+              <div className="w-14 h-14 rounded-2xl bg-primary-100 text-primary-700 flex items-center justify-center mb-4">
+                <Users className="w-6 h-6" aria-hidden="true" />
+              </div>
+              <p className="font-display text-lg font-semibold">No shared lists yet</p>
+              <p className="mt-1 text-sm text-muted-foreground">Lists other people share with you will appear here.</p>
             </CardContent>
           </Card>
         )}
@@ -178,10 +181,10 @@ export function HistoryPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div>
-        <h1 className="text-2xl font-bold">Shopping History</h1>
-        <p className="text-sm text-muted-foreground">Your completed and archived shopping lists</p>
-      </div>
+      <header>
+        <h1 className="font-display text-3xl font-semibold tracking-tight">Shopping history</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Your completed and archived shopping lists</p>
+      </header>
 
       {lists.error ? (
         <Failed error={lists.error} onRetry={lists.reload} />
@@ -193,11 +196,15 @@ export function HistoryPage() {
       ) : done.length > 0 ? (
         <div className="space-y-3">
           {done.map(list => (
-            <Link key={list.id} to={`/lists/${list.id}`}>
-              <Card className="hover:shadow-md transition-all">
+            <Link
+              key={list.id}
+              to={`/lists/${list.id}`}
+              className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Card className="hover:border-primary-300 hover:shadow-md transition-all">
                 <CardContent className="p-4 flex items-center gap-4">
-                  <div className="p-2 rounded-full bg-green-100">
-                    <CheckCircle2 className="w-5 h-5 text-green-600" />
+                  <div className="w-10 h-10 rounded-xl bg-primary-100 text-primary-700 flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-sm">{list.name}</h3>
@@ -210,7 +217,7 @@ export function HistoryPage() {
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="text-sm font-semibold text-primary-600">{formatBHD(list.actual_total ?? 0)}</p>
+                    <p className="font-display text-base font-semibold tabular-nums text-primary-700">{formatBHD(list.actual_total ?? 0)}</p>
                     <p className="text-xs text-muted-foreground">actually spent</p>
                   </div>
                 </CardContent>
@@ -220,9 +227,12 @@ export function HistoryPage() {
         </div>
       ) : (
         <Card>
-          <CardContent className="flex flex-col items-center justify-center py-16">
-            <Clock className="w-10 h-10 text-muted-foreground/50 mb-3" />
-            <p className="text-sm text-muted-foreground">No shopping history yet</p>
+          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-primary-100 text-primary-700 flex items-center justify-center mb-4">
+              <Clock className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <p className="font-display text-lg font-semibold">No shopping history yet</p>
+            <p className="mt-1 text-sm text-muted-foreground">Completed lists will be kept here.</p>
           </CardContent>
         </Card>
       )}

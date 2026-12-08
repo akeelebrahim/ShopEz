@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { ShoppingBag } from 'lucide-react';
 import { AuthProvider, useAuth } from '@/contexts/auth-context';
 import { MainLayout } from '@/components/layout/main-layout';
 import { DashboardPage } from '@/pages/dashboard';
@@ -42,10 +43,10 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary-600 flex items-center justify-center text-white animate-pulse">
-            🛒
+          <div className="w-11 h-11 rounded-xl bg-primary-600 flex items-center justify-center text-white animate-pulse">
+            <ShoppingBag className="w-5 h-5" aria-hidden="true" />
           </div>
-          <p className="text-sm text-muted-foreground">Loading...</p>
+          <p className="text-sm text-muted-foreground" role="status">Loading…</p>
         </div>
       </div>
     );
@@ -76,8 +77,8 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="w-10 h-10 rounded-xl bg-primary-600 flex items-center justify-center text-white animate-pulse">
-          🛒
+        <div className="w-11 h-11 rounded-xl bg-primary-600 flex items-center justify-center text-white animate-pulse">
+          <ShoppingBag className="w-5 h-5" aria-label="Loading" />
         </div>
       </div>
     );

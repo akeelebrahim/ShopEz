@@ -1,125 +1,97 @@
 import React from 'react';
-import { User, Mail, Shield, Calendar, LogOut, Settings } from 'lucide-react';
+import { User, Mail, AtSign, Calendar, LogOut, Languages, Banknote, Globe } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/contexts/auth-context';
 import { formatDate } from '@/lib/utils';
 
+interface DetailRowProps {
+  icon: typeof User;
+  label: string;
+  value: string;
+  badge?: string;
+}
+
+function DetailRow({ icon: Icon, label, value, badge }: DetailRowProps) {
+  return (
+    <div className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+      <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary-700 flex items-center justify-center shrink-0">
+        <Icon className="w-5 h-5" aria-hidden="true" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+        <dd className="text-sm font-medium truncate">{value}</dd>
+      </div>
+      {badge && <Badge variant="secondary">{badge}</Badge>}
+    </div>
+  );
+}
+
 export function ProfilePage() {
   const { user, logout } = useAuth();
+  const isAdmin = user?.role === 'admin';
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6 animate-fade-in">
-      <h1 className="text-2xl font-bold">Profile & Settings</h1>
+    <div className="max-w-2xl mx-auto space-y-5 animate-fade-in">
+      <header>
+        <h1 className="font-display text-3xl font-semibold tracking-tight">Profile &amp; Settings</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Your account and how the app is set up for you</p>
+      </header>
 
-      {/* Profile Card */}
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex items-center gap-4">
-            <Avatar className="w-16 h-16">
-              <AvatarFallback name={user?.display_name} />
-            </Avatar>
-            <div>
-              <h2 className="text-xl font-semibold">{user?.display_name}</h2>
-              <p className="text-sm text-muted-foreground">{user?.email}</p>
-              <Badge variant={user?.role === 'admin' ? 'default' : 'secondary'} className="mt-1">
-                {user?.role === 'admin' ? 'Administrator' : 'User'}
-              </Badge>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <section className="rounded-2xl bg-primary-800 text-white p-5 sm:p-6 flex items-center gap-4">
+        <Avatar className="w-16 h-16 ring-2 ring-white/25 shrink-0">
+          <AvatarFallback name={user?.display_name} />
+        </Avatar>
+        <div className="min-w-0">
+          <h2 className="font-display text-2xl font-semibold truncate">{user?.display_name}</h2>
+          <p className="text-sm text-primary-100 truncate">{user?.email}</p>
+          <Badge variant="secondary" className="mt-2">
+            {isAdmin ? 'Administrator' : 'User'}
+          </Badge>
+        </div>
+      </section>
 
-      {/* Account Details */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Account Details</CardTitle>
+          <CardTitle className="font-display text-lg">Account details</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center gap-3">
-            <User className="w-4 h-4 text-muted-foreground" />
-            <div>
-              <p className="text-xs text-muted-foreground">Display Name</p>
-              <p className="text-sm font-medium">{user?.display_name}</p>
-            </div>
-          </div>
-          <Separator />
-          <div className="flex items-center gap-3">
-            <Mail className="w-4 h-4 text-muted-foreground" />
-            <div>
-              <p className="text-xs text-muted-foreground">Email</p>
-              <p className="text-sm font-medium">{user?.email}</p>
-            </div>
-          </div>
-          <Separator />
-          <div className="flex items-center gap-3">
-            <Shield className="w-4 h-4 text-muted-foreground" />
-            <div>
-              <p className="text-xs text-muted-foreground">Username</p>
-              <p className="text-sm font-medium">{user?.username || 'Not set'}</p>
-            </div>
-          </div>
-          <Separator />
-          <div className="flex items-center gap-3">
-            <Calendar className="w-4 h-4 text-muted-foreground" />
-            <div>
-              <p className="text-xs text-muted-foreground">Member since</p>
-              <p className="text-sm font-medium">{user?.created_at ? formatDate(user.created_at) : 'N/A'}</p>
-            </div>
-          </div>
+        <CardContent>
+          <dl className="divide-y divide-border">
+            <DetailRow icon={User} label="Display name" value={user?.display_name ?? 'Not set'} />
+            <DetailRow icon={Mail} label="Email" value={user?.email ?? 'Not set'} />
+            <DetailRow icon={AtSign} label="Username" value={user?.username || 'Not set'} />
+            <DetailRow
+              icon={Calendar}
+              label="Member since"
+              value={user?.created_at ? formatDate(user.created_at) : 'N/A'}
+            />
+          </dl>
         </CardContent>
       </Card>
 
-      {/* Settings */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Preferences</CardTitle>
+          <CardTitle className="font-display text-lg">Preferences</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex items-center justify-between p-3 rounded-lg border border-border">
-            <div className="flex items-center gap-3">
-              <Settings className="w-4 h-4 text-muted-foreground" />
-              <div>
-                <p className="text-sm font-medium">Language</p>
-                <p className="text-xs text-muted-foreground">English (Arabic coming soon)</p>
-              </div>
-            </div>
-            <Badge variant="secondary">EN</Badge>
-          </div>
-          <div className="flex items-center justify-between p-3 rounded-lg border border-border">
-            <div className="flex items-center gap-3">
-              <Settings className="w-4 h-4 text-muted-foreground" />
-              <div>
-                <p className="text-sm font-medium">Currency</p>
-                <p className="text-xs text-muted-foreground">Bahraini Dinar</p>
-              </div>
-            </div>
-            <Badge variant="secondary">BHD</Badge>
-          </div>
-          <div className="flex items-center justify-between p-3 rounded-lg border border-border">
-            <div className="flex items-center gap-3">
-              <Settings className="w-4 h-4 text-muted-foreground" />
-              <div>
-                <p className="text-sm font-medium">Timezone</p>
-                <p className="text-xs text-muted-foreground">Asia/Bahrain (GMT+3)</p>
-              </div>
-            </div>
-          </div>
+        <CardContent>
+          <dl className="divide-y divide-border">
+            <DetailRow icon={Languages} label="Language" value="English (Arabic coming soon)" badge="EN" />
+            <DetailRow icon={Banknote} label="Currency" value="Bahraini Dinar" badge="BHD" />
+            <DetailRow icon={Globe} label="Timezone" value="Asia/Bahrain (GMT+3)" />
+          </dl>
         </CardContent>
       </Card>
 
-      {/* Actions */}
       <Card>
         <CardContent className="p-4 space-y-2">
-          <Button variant="outline" className="w-full justify-start">
-            Change Password
+          <Button variant="outline" className="w-full justify-start h-11">
+            Change password
           </Button>
-          <Button variant="destructive" className="w-full justify-start" onClick={logout}>
-            <LogOut className="w-4 h-4 mr-2" />
-            Sign Out
+          <Button variant="destructive" className="w-full justify-start h-11" onClick={logout}>
+            <LogOut className="w-4 h-4 mr-2" aria-hidden="true" />
+            Sign out
           </Button>
         </CardContent>
       </Card>
