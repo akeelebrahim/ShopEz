@@ -1,6 +1,7 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHero } from '@/components/ui/page-hero';
 import { Badge } from '@/components/ui/badge';
 import { Link } from 'react-router-dom';
 import {
@@ -13,15 +14,15 @@ import { countOffers } from '@/lib/offers';
 import { listVisibleLists } from '@/lib/lists';
 
 const SOURCE_STATUS: Record<string, { label: string; dot: string }> = {
-  idle: { label: 'Idle', dot: 'bg-primary-500' },
-  running: { label: 'Running', dot: 'bg-primary-500 animate-pulse' },
+  idle: { label: 'Idle', dot: 'bg-success-500' },
+  running: { label: 'Running', dot: 'bg-success-500 animate-pulse' },
   error: { label: 'Error', dot: 'bg-accent' },
 };
 
 function JobIcon({ status }: { status: ScrapeJobRow['status'] }) {
-  if (status === 'completed') return <CheckCircle2 className="w-5 h-5 text-primary-700" aria-hidden="true" />;
+  if (status === 'completed') return <CheckCircle2 className="w-5 h-5 text-success-700" aria-hidden="true" />;
   if (status === 'failed') return <AlertCircle className="w-5 h-5 text-accent" aria-hidden="true" />;
-  if (status === 'running') return <RefreshCw className="w-5 h-5 text-primary-700 animate-spin" aria-hidden="true" />;
+  if (status === 'running') return <RefreshCw className="w-5 h-5 text-success-700 animate-spin" aria-hidden="true" />;
   if (status === 'cancelled') return <XCircle className="w-5 h-5 text-muted-foreground" aria-hidden="true" />;
   return <Clock className="w-5 h-5 text-warning" aria-hidden="true" />;
 }
@@ -30,7 +31,7 @@ function RowsSkeleton({ rows }: { rows: number }) {
   return (
     <div className="space-y-2" role="status" aria-label="Loading">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="h-16 rounded-lg bg-muted animate-pulse" />
+        <div key={i} className="skeleton h-16 rounded-lg" />
       ))}
     </div>
   );
@@ -88,35 +89,28 @@ export function AdminPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <section className="rounded-2xl bg-primary-800 text-white p-5 sm:p-7">
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
-          <div className="min-w-0">
-            <p className="text-sm text-primary-200">Administration</p>
-            <h1 className="mt-1 text-3xl sm:text-4xl font-semibold">Control room</h1>
-            <p className="mt-2 text-sm text-primary-100 max-w-prose">
-              Shopping websites, price refreshes and what the worker has collected.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild className="bg-background text-primary-800 hover:bg-primary-50 h-11">
+      <PageHero
+        art="admin"
+        eyebrow="Administration"
+        title="Control room"
+        description="Shopping websites, price refreshes and what the worker has collected."
+        actions={
+          <>
+            <Button asChild className="h-11">
               <Link to="/admin/sources">
                 <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
                 Add a website
               </Link>
             </Button>
-            <Button
-              variant="ghost"
-              asChild
-              className="h-11 border border-white/25 text-white hover:bg-white/10 hover:text-white"
-            >
+            <Button variant="outline" asChild className="h-11 bg-background/70">
               <Link to="/admin/sources">
                 <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
                 Manage refreshes
               </Link>
             </Button>
-          </div>
-        </div>
-      </section>
+          </>
+        }
+      />
 
       {loadError && (
         <Card className="border-accent/30" role="alert">

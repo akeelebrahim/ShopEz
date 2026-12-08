@@ -2,6 +2,8 @@ import React from 'react';
 import { User, Mail, AtSign, Calendar, LogOut, Languages, Banknote, Globe } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHero } from '@/components/ui/page-hero';
+import { Reveal } from '@/components/ui/motion';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useAuth } from '@/contexts/auth-context';
@@ -35,23 +37,27 @@ export function ProfilePage() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-5 animate-fade-in">
-      <header>
-        <h1 className="font-display text-3xl font-semibold tracking-tight">Profile &amp; Settings</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Your account and how the app is set up for you</p>
-      </header>
+      <PageHero
+        art="profile"
+        eyebrow={isAdmin ? 'Administrator' : 'Your account'}
+        title="Profile & Settings"
+        description="Your account and how the app is set up for you"
+      />
 
-      <section className="rounded-2xl bg-primary-800 text-white p-5 sm:p-6 flex items-center gap-4">
-        <Avatar className="w-16 h-16 ring-2 ring-white/25 shrink-0">
-          <AvatarFallback name={user?.display_name} />
-        </Avatar>
-        <div className="min-w-0">
-          <h2 className="font-display text-2xl font-semibold truncate">{user?.display_name}</h2>
-          <p className="text-sm text-primary-100 truncate">{user?.email}</p>
-          <Badge variant="secondary" className="mt-2">
-            {isAdmin ? 'Administrator' : 'User'}
-          </Badge>
-        </div>
-      </section>
+      <Reveal>
+        <section className="flex items-center gap-4 rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
+          <Avatar className="w-16 h-16 shrink-0 ring-4 ring-tile-peach">
+            <AvatarFallback name={user?.display_name} />
+          </Avatar>
+          <div className="min-w-0">
+            <h2 className="truncate font-display text-2xl font-bold">{user?.display_name}</h2>
+            <p className="truncate text-sm text-muted-foreground">{user?.email}</p>
+            <Badge variant="secondary" className="mt-2">
+              {isAdmin ? 'Administrator' : 'User'}
+            </Badge>
+          </div>
+        </section>
+      </Reveal>
 
       <Card>
         <CardHeader>

@@ -8,9 +8,12 @@
 
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, CheckCircle2, Clock, ArrowRight, UserPlus, Loader2, AlertTriangle } from 'lucide-react';
+import { Users, CheckCircle2, Clock, ArrowRight, UserPlus, AlertTriangle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageHero } from '@/components/ui/page-hero';
+import { ListSkeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { formatBHD, formatRelativeTime } from '@/lib/utils';
@@ -62,10 +65,11 @@ export function SharedWithMePage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <header>
-        <h1 className="font-display text-3xl font-semibold tracking-tight">Shared with me</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Shopping lists other people shared with you</p>
-      </header>
+      <PageHero
+        art="shared"
+        title="Shared with me"
+        description="Shopping lists other people shared with you"
+      />
 
       {problem && <p role="alert" className="text-sm text-accent">{problem}</p>}
 
@@ -112,10 +116,7 @@ export function SharedWithMePage() {
         {lists.error ? (
           <Failed error={lists.error} onRetry={lists.reload} />
         ) : lists.loading && shared.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Loading
-          </div>
+          <ListSkeleton rows={2} label="Loading shared lists" />
         ) : shared.length > 0 ? (
           <div className="space-y-3">
             {shared.map(list => {
@@ -161,12 +162,12 @@ export function SharedWithMePage() {
           </div>
         ) : (
           <Card>
-            <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="w-14 h-14 rounded-2xl bg-primary-100 text-primary-700 flex items-center justify-center mb-4">
-                <Users className="w-6 h-6" aria-hidden="true" />
-              </div>
-              <p className="font-display text-lg font-semibold">No shared lists yet</p>
-              <p className="mt-1 text-sm text-muted-foreground">Lists other people share with you will appear here.</p>
+            <CardContent className="py-8">
+              <EmptyState
+                illustration="shared"
+                title="No shared lists yet"
+                description="Lists other people share with you will appear here."
+              />
             </CardContent>
           </Card>
         )}
@@ -189,10 +190,7 @@ export function HistoryPage() {
       {lists.error ? (
         <Failed error={lists.error} onRetry={lists.reload} />
       ) : lists.loading && done.length === 0 ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          Loading your history
-        </div>
+        <ListSkeleton rows={3} label="Loading your history" />
       ) : done.length > 0 ? (
         <div className="space-y-3">
           {done.map(list => (
@@ -217,7 +215,7 @@ export function HistoryPage() {
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="font-display text-base font-semibold tabular-nums text-primary-700">{formatBHD(list.actual_total ?? 0)}</p>
+                    <p className="font-display text-base font-semibold tabular-nums text-success-700">{formatBHD(list.actual_total ?? 0)}</p>
                     <p className="text-xs text-muted-foreground">actually spent</p>
                   </div>
                 </CardContent>
@@ -227,12 +225,12 @@ export function HistoryPage() {
         </div>
       ) : (
         <Card>
-          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-primary-100 text-primary-700 flex items-center justify-center mb-4">
-              <Clock className="w-6 h-6" aria-hidden="true" />
-            </div>
-            <p className="font-display text-lg font-semibold">No shopping history yet</p>
-            <p className="mt-1 text-sm text-muted-foreground">Completed lists will be kept here.</p>
+          <CardContent className="py-8">
+            <EmptyState
+              illustration="list"
+              title="No shopping history yet"
+              description="Completed lists will be kept here."
+            />
           </CardContent>
         </Card>
       )}

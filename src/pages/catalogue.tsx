@@ -22,6 +22,9 @@ import {
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageHero } from '@/components/ui/page-hero';
+import { ListSkeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { cn, formatRelativeTime } from '@/lib/utils';
@@ -240,18 +243,20 @@ export function CataloguePage() {
 
   return (
     <div className="space-y-4 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">Prices</h1>
-          <p className="text-sm text-muted-foreground mt-1" aria-live="polite">
+      <PageHero
+        art="catalogue"
+        title="Prices"
+        description={
+          <span aria-live="polite">
             {offers.loading
               ? 'Loading…'
               : offers.error
                 ? 'Could not load prices'
                 : `${rows.length} ${rows.length === 1 ? 'item' : 'items'} read from store pages`}
-          </p>
-        </div>
-        <div className="flex gap-1 rounded-xl bg-muted p-1 self-start">
+          </span>
+        }
+        actions={
+        <div className="flex gap-1 rounded-xl bg-background/80 p-1 self-start">
           <button
             onClick={() => setView('grid')}
             className={cn(
@@ -275,7 +280,8 @@ export function CataloguePage() {
             <ListIcon className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
-      </div>
+        }
+      />
 
       {/* Filters */}
       <div className="flex gap-2 flex-wrap">
@@ -324,22 +330,19 @@ export function CataloguePage() {
           </CardContent>
         </Card>
       ) : offers.loading && rows.length === 0 ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          Loading prices
-        </div>
+        <ListSkeleton rows={4} label="Loading prices" />
       ) : rows.length === 0 ? (
         <Card>
-          <CardContent className="flex flex-col items-center justify-center py-16 text-center px-6">
-            <Search className="w-10 h-10 text-muted-foreground/50 mb-3" />
-            <h3 className="text-lg font-semibold mb-1">
-              {searchQuery || store ? 'Nothing matches that' : 'No prices yet'}
-            </h3>
-            <p className="text-sm text-muted-foreground max-w-md">
-              {searchQuery || store
-                ? 'Try a different search, or clear the store filter.'
-                : 'Prices appear here once a website is configured and a worker has actually run against it. Nothing is scraped until then.'}
-            </p>
+          <CardContent className="py-8">
+            <EmptyState
+              illustration="search"
+              title={searchQuery || store ? 'Nothing matches that' : 'No prices yet'}
+              description={
+                searchQuery || store
+                  ? 'Try a different search, or clear the store filter.'
+                  : 'Prices appear here once a website is configured and a worker has actually run against it. Nothing is scraped until then.'
+              }
+            />
           </CardContent>
         </Card>
       ) : view === 'grid' ? (

@@ -16,8 +16,9 @@
 // The price the shopper types is parsed by `parseBhd`, which rejects an
 // ambiguous amount instead of guessing. "0.650" is 650 fils, never 650 dinars.
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { motion, useMotionValue, useTransform, type PanInfo } from 'framer-motion';
 import {
   ChevronLeft, ChevronDown, CheckCircle2, XCircle, AlertTriangle, SkipForward,
   Package, ArrowRight, RotateCcw, MessageSquare, Loader2
@@ -26,6 +27,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
+import { Celebrate } from '@/components/ui/celebrate';
+import { ListSkeleton } from '@/components/ui/skeleton';
+import { haptic } from '@/lib/haptics';
 import { cn, formatBHD } from '@/lib/utils';
 import { parseBhd, filsToBhd, type MoneyFailureReason } from '@/lib/money';
 import { useAsync } from '@/lib/use-async';
@@ -100,8 +104,8 @@ function PurchaseDialog({
         className="relative w-full sm:max-w-md max-h-[92dvh] overflow-y-auto bg-background rounded-t-2xl sm:rounded-2xl p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-4 animate-fade-in"
       >
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center">
-            <CheckCircle2 className="w-6 h-6 text-primary-700" />
+          <div className="w-12 h-12 rounded-xl bg-success-100 flex items-center justify-center">
+            <CheckCircle2 className="w-6 h-6 text-success-700" />
           </div>
           <div>
             <h3 id="purchase-title" className="font-semibold">{item.product?.name || item.custom_name}</h3>
@@ -186,6 +190,9 @@ function PurchaseDialog({
   );
 }
 
+/** How far, in px, a card must be dragged sideways to count as a decision. */
+const SWIPE_DISTANCE = 96;
+
 function ShopperProductCard({
   item, busy, problem, canRecord, onStatusChange, onPurchase,
 }: {
@@ -197,11 +204,72 @@ function ShopperProductCard({
   onPurchase: (item: ShoppingListItem) => void;
 }) {
   const isPending = item.status === 'pending';
+  const canSwipe = isPending && canRecord && !busy;
+
+  const x = useMotionValue(0);
+  const buyOpacity = useTransform(x, [0, SWIPE_DISTANCE], [0, 1]);
+  const skipOpacity = useTransform(x, [-SWIPE_DISTANCE, 0], [1, 0]);
+
+  // Only pop the status icon when the status changes after mount, not for
+  // items that were already settled when the page loaded.
+  const statusOnMount = useRef(item.status);
+  const statusChanged = statusOnMount.current !== item.status;
+
+  // Tracks which side of the decision threshold the finger is on, so the tick
+  // fires once when it is crossed rather than on every drag frame.
+  const pastThreshold = useRef(false);
+
+  function handleDrag(_event: unknown, info: PanInfo) {
+    const past = Math.abs(info.offset.x) > SWIPE_DISTANCE;
+    if (past && !pastThreshold.current) haptic('tick');
+    pastThreshold.current = past;
+  }
+
+  function handleDragEnd(_event: unknown, info: PanInfo) {
+    pastThreshold.current = false;
+    if (info.offset.x > SWIPE_DISTANCE) {
+      haptic('success');
+      onPurchase(item);
+    } else if (info.offset.x < -SWIPE_DISTANCE) {
+      haptic('soft');
+      onStatusChange(item.id, 'skipped');
+    }
+  }
 
   return (
+    <div className="relative rounded-2xl">
+      {canSwipe && (
+        <div aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-2xl">
+          <motion.div
+            style={{ opacity: buyOpacity }}
+            className="absolute inset-0 flex items-center justify-start gap-2 bg-success-100 pl-5 text-sm font-semibold text-success-700"
+          >
+            <CheckCircle2 className="w-6 h-6" />
+            Bought
+          </motion.div>
+          <motion.div
+            style={{ opacity: skipOpacity }}
+            className="absolute inset-0 flex items-center justify-end gap-2 bg-muted pr-5 text-sm font-semibold text-muted-foreground"
+          >
+            Skip
+            <SkipForward className="w-6 h-6" />
+          </motion.div>
+        </div>
+      )}
+      <motion.div
+        style={{ x, touchAction: 'pan-y' }}
+        drag={canSwipe ? 'x' : false}
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0.45}
+        dragSnapToOrigin
+        onDrag={handleDrag}
+        onDragEnd={handleDragEnd}
+        whileDrag={{ scale: 1.01 }}
+        className="relative"
+      >
     <Card className={cn(
       'overflow-hidden transition-all',
-      item.status === 'purchased' && 'border-primary-200 bg-primary-50/50',
+      item.status === 'purchased' && 'border-success-200 bg-success-50/50',
       item.status === 'unavailable' && 'border-accent/30 bg-accent/5',
       item.status === 'substituted' && 'border-warning/30 bg-warning/5',
       item.status === 'skipped' && 'border-border bg-muted/50 opacity-60',
@@ -223,7 +291,7 @@ function ShopperProductCard({
               <span>Qty: <strong className="text-foreground">{item.quantity} {item.unit}</strong></span>
               {item.preferred_brand && <span>Brand: {item.preferred_brand}</span>}
               {item.max_price !== null && (
-                <span className="font-semibold text-primary-600">up to {formatBHD(item.max_price)}</span>
+                <span className="font-semibold text-success-600">up to {formatBHD(item.max_price)}</span>
               )}
             </div>
             {item.notes && (
@@ -233,7 +301,7 @@ function ShopperProductCard({
               </p>
             )}
             {item.actual_price !== null && (
-              <p className="text-sm font-semibold text-primary-700 mt-1">
+              <p className="text-sm font-semibold text-success-700 mt-1">
                 Paid: {formatBHD(item.actual_price)}
                 {item.purchased_quantity !== null && item.purchased_quantity !== item.quantity && (
                   <span className="text-xs font-normal text-muted-foreground ml-2">
@@ -253,13 +321,19 @@ function ShopperProductCard({
             )}
           </div>
 
-          <div className="shrink-0">
+          <motion.div
+            key={item.status}
+            className="shrink-0"
+            initial={statusChanged ? { scale: 0.3, rotate: -25, opacity: 0 } : false}
+            animate={{ scale: 1, rotate: 0, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 460, damping: 14 }}
+          >
             {busy && <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />}
-            {!busy && item.status === 'purchased' && <CheckCircle2 className="w-6 h-6 text-primary-700" />}
+            {!busy && item.status === 'purchased' && <CheckCircle2 className="w-6 h-6 text-success-700" />}
             {!busy && item.status === 'unavailable' && <XCircle className="w-6 h-6 text-accent" />}
             {!busy && item.status === 'substituted' && <AlertTriangle className="w-6 h-6 text-warning" />}
             {!busy && item.status === 'skipped' && <SkipForward className="w-6 h-6 text-muted-foreground" />}
-          </div>
+          </motion.div>
         </div>
 
         {problem && <p className="text-sm text-accent mt-3">{problem}</p>}
@@ -269,7 +343,7 @@ function ShopperProductCard({
             <button
               onClick={() => onPurchase(item)}
               disabled={busy}
-              className="flex min-h-16 flex-col items-center justify-center gap-1 px-1 rounded-xl bg-primary-50 text-primary-700 hover:bg-primary-100 active:bg-primary-200 transition-colors border border-primary-200 disabled:opacity-50"
+              className="flex min-h-16 flex-col items-center justify-center gap-1 px-1 rounded-xl bg-success-50 text-success-700 hover:bg-success-100 active:bg-success-200 transition-colors border border-success-200 disabled:opacity-50"
             >
               <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
               <span className="text-xs font-semibold">Bought</span>
@@ -301,6 +375,12 @@ function ShopperProductCard({
           </div>
         )}
 
+        {canSwipe && (
+          <p className="mt-2 text-center text-xs text-muted-foreground lg:hidden">
+            Swipe right to buy, left to skip
+          </p>
+        )}
+
         {!isPending && canRecord && (
           <div className="mt-3 pt-3 border-t border-border">
             <button
@@ -315,6 +395,8 @@ function ShopperProductCard({
         )}
       </CardContent>
     </Card>
+      </motion.div>
+    </div>
   );
 }
 
@@ -334,9 +416,8 @@ export function ShopperModePage() {
 
   if (list.loading || role.loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen gap-2 text-sm text-muted-foreground">
-        <Loader2 className="w-4 h-4 animate-spin" />
-        Loading the list
+      <div className="mx-auto max-w-2xl p-4 pt-8">
+        <ListSkeleton rows={4} label="Loading the list" />
       </div>
     );
   }
@@ -469,7 +550,7 @@ export function ShopperModePage() {
             <p className="text-xs text-muted-foreground">{purchasedCount} of {totalItems} items</p>
           </div>
           <div className="text-right">
-            <p className="text-sm font-bold text-primary-600">{formatBHD(runningTotal)}</p>
+            <p className="text-sm font-bold text-success-600">{formatBHD(runningTotal)}</p>
             <p className="text-xs text-muted-foreground">spent so far</p>
           </div>
         </div>
@@ -492,10 +573,11 @@ export function ShopperModePage() {
       )}
 
       {allDone && (
-        <div className="mx-4 mt-4 p-4 rounded-xl bg-primary-50 border border-primary-200 text-center">
-          <CheckCircle2 className="w-10 h-10 text-primary-700 mx-auto mb-2" />
-          <h3 className="font-semibold text-primary-700">Every item is dealt with</h3>
-          <p className="text-sm text-primary-700 mt-1">Total spent: {formatBHD(runningTotal)}</p>
+        <div className="mx-4 mt-4 p-4 rounded-xl bg-success-50 border border-success-200 text-center">
+          <Celebrate />
+          <CheckCircle2 className="w-10 h-10 text-success-700 mx-auto mb-2" />
+          <h3 className="font-semibold text-success-700">Every item is dealt with</h3>
+          <p className="text-sm text-success-700 mt-1">Total spent: {formatBHD(runningTotal)}</p>
           <Button className="mt-3" onClick={() => navigate(`/lists/${listId}`)}>
             View Summary <ArrowRight className="w-4 h-4 ml-2" />
           </Button>
@@ -503,10 +585,7 @@ export function ShopperModePage() {
       )}
 
       {items.loading && rows.length === 0 && (
-        <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          Loading the items
-        </div>
+        <ListSkeleton rows={4} label="Loading the items" />
       )}
 
       {!items.loading && totalItems === 0 && !items.error && (
@@ -525,7 +604,7 @@ export function ShopperModePage() {
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-2">
               <Package className="w-3.5 h-3.5" />
               {category}
-              <span className="text-primary-600">({categoryItems.length})</span>
+              <span className="text-success-600">({categoryItems.length})</span>
             </h2>
             <div className="space-y-2">
               {categoryItems.map(item => (
@@ -550,7 +629,7 @@ export function ShopperModePage() {
               className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex min-h-11 items-center gap-2 w-full"
               aria-expanded={showCompleted}
             >
-              <CheckCircle2 className="w-3.5 h-3.5 text-primary-700" aria-hidden="true" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-success-700" aria-hidden="true" />
               Done ({completedItems.length})
               <ChevronDown
                 className={cn('ml-auto w-4 h-4 transition-transform', !showCompleted && '-rotate-90')}
@@ -581,11 +660,11 @@ export function ShopperModePage() {
         <div className="flex items-center justify-between px-4 py-3">
           <div>
             <p className="text-xs text-muted-foreground">Running Total</p>
-            <p className="text-xl font-bold text-primary-600">{formatBHD(runningTotal)}</p>
+            <p className="text-xl font-bold text-success-600">{formatBHD(runningTotal)}</p>
           </div>
           <div className="flex items-center gap-4 text-center">
             <div>
-              <p className="text-lg font-bold text-primary-700">{purchasedCount}</p>
+              <p className="text-lg font-bold text-success-700">{purchasedCount}</p>
               <p className="text-xs text-muted-foreground">Bought</p>
             </div>
             <div className="w-px h-8 bg-border" />
