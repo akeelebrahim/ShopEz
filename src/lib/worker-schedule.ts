@@ -7,6 +7,10 @@ const RUN_MINUTE_UTC = 10;
 
 export const WORKER_RUN_INTERVAL_LABEL = 'once a day';
 
+// Fallback when the trigger function is unavailable: "Run workflow" on this
+// page starts the same worker by hand.
+export const WORKER_WORKFLOW_URL = 'https://github.com/akeelebrahim/ShopEz/actions/workflows/scrape.yml';
+
 export function nextWorkerRun(from: Date = new Date()): Date {
   const today = Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate(), RUN_HOUR_UTC, RUN_MINUTE_UTC);
   const candidate = today > from.getTime() ? today : today + 24 * 60 * 60 * 1000;
