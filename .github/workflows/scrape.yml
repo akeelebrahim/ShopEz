@@ -26,11 +26,13 @@ name: Scrape sources
 
 on:
   schedule:
-    # Every six hours. 02:10, 08:10, 14:10, 20:10 UTC is 05:10, 11:10, 17:10
-    # and 23:10 in Bahrain. The ten minutes are deliberate: GitHub delays jobs
-    # scheduled on the hour, when everyone else's are queued too.
-    - cron: '10 2,8,14,20 * * *'
-  # So the owner can run it now without waiting for the next slot.
+    # Once a day, to refresh content and look for changes. 02:10 UTC is 05:10
+    # in Bahrain. The ten minutes are deliberate: GitHub delays jobs scheduled
+    # on the hour, when everyone else's are queued too.
+    - cron: '10 2 * * *'
+  # On-demand runs. The admin page starts this through the trigger-worker
+  # Supabase function when someone adds a website or presses Refresh now, so
+  # those do not wait for the daily slot.
   workflow_dispatch:
 
 # One run at a time. A queued run waits rather than doubling up; the database

@@ -1,26 +1,16 @@
-// Mirrors the cron in .github/workflows/scrape.yml ('10 2,8,14,20 * * *', UTC).
-// Keep the two in sync: this only drives the "next worker run" hint in the admin UI.
-const RUN_HOURS_UTC = [2, 8, 14, 20] as const;
+// Mirrors the cron in .github/workflows/scrape.yml ('10 2 * * *', UTC): one
+// daily pass to refresh content and look for changes. A refresh requested in
+// the admin UI starts the worker directly and does not wait for this.
+// Keep the two in sync: this only drives the "next daily run" hint.
+const RUN_HOUR_UTC = 2;
 const RUN_MINUTE_UTC = 10;
 
-export const WORKER_RUN_INTERVAL_LABEL = 'every 6 hours';
+export const WORKER_RUN_INTERVAL_LABEL = 'once a day';
 
 export function nextWorkerRun(from: Date = new Date()): Date {
-  for (let dayOffset = 0; dayOffset <= 1; dayOffset++) {
-    for (const hour of RUN_HOURS_UTC) {
-      const candidate = new Date(
-        Date.UTC(
-          from.getUTCFullYear(),
-          from.getUTCMonth(),
-          from.getUTCDate() + dayOffset,
-          hour,
-          RUN_MINUTE_UTC,
-        ),
-      );
-      if (candidate.getTime() > from.getTime()) return candidate;
-    }
-  }
-  return new Date(from.getTime() + 6 * 60 * 60 * 1000);
+  const today = Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate(), RUN_HOUR_UTC, RUN_MINUTE_UTC);
+  const candidate = today > from.getTime() ? today : today + 24 * 60 * 60 * 1000;
+  return new Date(candidate);
 }
 
 export function formatWorkerRun(date: Date, now: Date = new Date()): string {

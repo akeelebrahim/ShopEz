@@ -50,6 +50,7 @@ import {
   listSources,
   removeSource,
   requestRefresh,
+  startWorker,
   setSourceEnabled,
   summariseOffers,
   updateSource,
@@ -287,9 +288,20 @@ export function AdminSourcesPage() {
           onCancel={() => setAdding(false)}
           onSave={async (input) => {
             await act('create', async () => {
-              await createSource(input);
+              const sourceId = await createSource(input);
               setAdding(false);
-              return `Added ${input.name}. It will refresh on its schedule, or queue one now.`;
+              if (!input.is_enabled) return `Added ${input.name}. It is disabled, so nothing will be scraped until you enable it.`;
+              // The source exists either way, so a failure to queue the first
+              // run is reported rather than thrown.
+              try {
+                await requestRefresh(sourceId);
+              } catch (e) {
+                return `Added ${input.name}, but its first refresh could not be queued (${(e as Error).message}). Use Refresh now to retry.`;
+              }
+              const worker = await startWorker();
+              return worker.started
+                ? `Added ${input.name}. The first scrape is starting now.`
+                : `Added ${input.name} and queued its first scrape, but the worker could not be started (${worker.reason}). It will run at the next daily pass.`;
             });
           }}
           busy={busy === 'create'}
@@ -343,9 +355,12 @@ export function AdminSourcesPage() {
                         onClick={() =>
                           void act(`refresh-${source.id}`, async () => {
                             const jobId = await requestRefresh(source.id);
+                            const worker = await startWorker();
                             // Queued, not done. Saying otherwise would be the
                             // fabricated success the brief rules out.
-                            return `Refresh queued for ${source.name} (job ${jobId.slice(0, 8)}). A worker picks it up; nothing has been scraped yet.`;
+                            return worker.started
+                              ? `Refresh started for ${source.name} (job ${jobId.slice(0, 8)}). The worker is starting now; nothing has been scraped yet.`
+                              : `Refresh queued for ${source.name} (job ${jobId.slice(0, 8)}), but the worker could not be started (${worker.reason}). It will run at the next daily pass.`;
                           })
                         }
                       >
@@ -427,7 +442,7 @@ export function AdminSourcesPage() {
                         <Clock className="w-4 h-4 text-warning shrink-0" aria-hidden="true" />
                         A {running.trigger_type} job is {running.status}
                         {running.status === 'pending' &&
-                          ` — waiting for the worker, which runs ${WORKER_RUN_INTERVAL_LABEL}. Next run about ${formatWorkerRun(nextWorkerRun())}`}
+                          ` — waiting for the worker to start. If it does not, the worker also runs ${WORKER_RUN_INTERVAL_LABEL}; next pass about ${formatWorkerRun(nextWorkerRun())}`}
                         {running.cancel_requested && ' (cancellation requested)'}
                       </span>
                       <Button
