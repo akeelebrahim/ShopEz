@@ -41,6 +41,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatRelativeTime } from '@/lib/utils';
+import { WORKER_RUN_INTERVAL_LABEL, formatWorkerRun, nextWorkerRun } from '@/lib/worker-schedule';
 import {
   cancelJob,
   createSource,
@@ -425,7 +426,8 @@ export function AdminSourcesPage() {
                       <span className="flex items-center gap-2">
                         <Clock className="w-4 h-4 text-warning shrink-0" aria-hidden="true" />
                         A {running.trigger_type} job is {running.status}
-                        {running.status === 'pending' && ' — waiting for a worker to claim it'}
+                        {running.status === 'pending' &&
+                          ` — waiting for the worker, which runs ${WORKER_RUN_INTERVAL_LABEL}. Next run about ${formatWorkerRun(nextWorkerRun())}`}
                         {running.cancel_requested && ' (cancellation requested)'}
                       </span>
                       <Button
