@@ -18,13 +18,20 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
   Clock,
-  Globe,
   Pause,
   Play,
   Plus,
@@ -93,11 +100,16 @@ function RunLog({ jobId }: { jobId: string }) {
 
   return (
     <span className="w-full">
-      <button type="button" onClick={() => void toggle()} className="underline text-muted-foreground" aria-expanded={open}>
+      <button
+        type="button"
+        onClick={() => void toggle()}
+        className="min-h-11 px-1 underline text-muted-foreground hover:text-foreground"
+        aria-expanded={open}
+      >
         {open ? 'Hide why' : 'Why?'}
       </button>
       {open && (
-        <ul className="mt-1 space-y-1 rounded border p-2 font-mono text-[11px] leading-snug">
+        <ul className="mt-1 space-y-1 rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-snug">
           {problem && <li className="text-accent break-words">{problem}</li>}
           {lines === null && !problem && <li className="text-muted-foreground">Loading…</li>}
           {lines !== null && lines.length === 0 && (
@@ -143,6 +155,7 @@ export function AdminSourcesPage() {
   const [notice, setNotice] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [adding, setAdding] = React.useState(false);
+  const [removing, setRemoving] = React.useState<ScrapeSource | null>(null);
 
   const load = React.useCallback(async () => {
     setError(null);
@@ -185,51 +198,93 @@ export function AdminSourcesPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Globe className="w-6 h-6 text-primary-600" />
-            Shopping websites
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Add a website, set how often it refreshes, and queue a refresh now. The worker does the
-            scraping; this page never fetches a shop page itself.
-          </p>
+      <section className="rounded-2xl bg-primary-800 text-white p-5 sm:p-7">
+        <Link
+          to="/admin"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-primary-200 hover:text-white"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          Administration
+        </Link>
+        <div className="mt-1 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
+          <div className="min-w-0">
+            <h1 className="text-3xl sm:text-4xl font-semibold">Shopping websites</h1>
+            <p className="mt-2 text-sm text-primary-100 max-w-prose">
+              Add a website, set how often it refreshes, and queue a refresh now. The worker does the
+              scraping; this page never fetches a shop page itself.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              className="bg-background text-primary-800 hover:bg-primary-50 h-11"
+              onClick={() => setAdding((v) => !v)}
+              aria-expanded={adding}
+            >
+              <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
+              Add website
+            </Button>
+            <Button
+              variant="ghost"
+              className="h-11 border border-white/25 text-white hover:bg-white/10 hover:text-white"
+              onClick={() => void load()}
+              disabled={busy !== null}
+            >
+              <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
+              Reload
+            </Button>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" asChild>
-            <Link to="/admin">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Admin
-            </Link>
-          </Button>
-          <Button variant="outline" onClick={() => void load()} disabled={busy !== null}>
-            <RefreshCw className="w-4 h-4 mr-2" />
-            Reload
-          </Button>
-          <Button onClick={() => setAdding((v) => !v)}>
-            <Plus className="w-4 h-4 mr-2" />
-            Add website
-          </Button>
-        </div>
+      </section>
+
+      <div aria-live="polite" className="space-y-3 empty:hidden">
+        {error && (
+          <Card className="border-accent/30" role="alert">
+            <CardContent className="p-4 flex items-start gap-3 text-sm text-accent">
+              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
+            </CardContent>
+          </Card>
+        )}
+        {notice && (
+          <Card className="border-primary-200 bg-primary-50">
+            <CardContent className="p-4 flex items-start gap-3 text-sm text-primary-800">
+              <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{notice}</span>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
-      {error && (
-        <Card className="border-accent/30">
-          <CardContent className="p-4 flex items-start gap-3 text-sm text-accent">
-            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-            <span>{error}</span>
-          </CardContent>
-        </Card>
-      )}
-      {notice && (
-        <Card className="border-primary-200">
-          <CardContent className="p-4 flex items-start gap-3 text-sm text-primary-700">
-            <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
-            <span>{notice}</span>
-          </CardContent>
-        </Card>
-      )}
+      <Dialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remove {removing?.name}?</DialogTitle>
+            <DialogDescription>
+              It will stop refreshing. The prices and price history already collected are kept.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" className="min-h-11" onClick={() => setRemoving(null)}>
+              Keep it
+            </Button>
+            <Button
+              className="min-h-11 bg-accent text-white hover:bg-accent/90"
+              disabled={busy !== null}
+              onClick={() => {
+                const target = removing;
+                if (!target) return;
+                setRemoving(null);
+                void act(`remove-${target.id}`, async () => {
+                  await removeSource(target.id);
+                  return `${target.name} removed. Its prices and history are kept.`;
+                });
+              }}
+            >
+              Remove website
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {adding && (
         <SourceForm
@@ -246,9 +301,11 @@ export function AdminSourcesPage() {
       )}
 
       {loading ? (
-        <Card>
-          <CardContent className="p-6 text-sm text-muted-foreground">Loading sources…</CardContent>
-        </Card>
+        <div className="space-y-4" role="status" aria-label="Loading websites">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-48 rounded-xl bg-muted animate-pulse" />
+          ))}
+        </div>
       ) : sources.length === 0 ? (
         <Card>
           <CardContent className="p-6 text-sm text-muted-foreground">
@@ -285,6 +342,7 @@ export function AdminSourcesPage() {
                       <Button
                         size="sm"
                         variant="outline"
+                        className="min-h-11"
                         disabled={busy !== null || !source.is_enabled}
                         onClick={() =>
                           void act(`refresh-${source.id}`, async () => {
@@ -301,6 +359,7 @@ export function AdminSourcesPage() {
                       <Button
                         size="sm"
                         variant="outline"
+                        className="min-h-11"
                         disabled={busy !== null}
                         onClick={() =>
                           void act(`toggle-${source.id}`, async () => {
@@ -326,22 +385,13 @@ export function AdminSourcesPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="text-accent"
+                        className="min-h-11 min-w-11 text-accent"
                         disabled={busy !== null}
-                        onClick={() => {
-                          // Removal is reversible in the sense that matters:
-                          // the prices stay. The confirmation says so.
-                          const ok = window.confirm(
-                            `Remove ${source.name}?\n\nIt will stop refreshing. The prices and price history already collected are kept.`
-                          );
-                          if (!ok) return;
-                          void act(`remove-${source.id}`, async () => {
-                            await removeSource(source.id);
-                            return `${source.name} removed. Its prices and history are kept.`;
-                          });
-                        }}
+                        aria-label={`Remove ${source.name}`}
+                        // Removal keeps the prices; the dialog says so.
+                        onClick={() => setRemoving(source)}
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </Button>
                     </div>
                   </div>
@@ -376,9 +426,9 @@ export function AdminSourcesPage() {
                   </div>
 
                   {running && (
-                    <div className="flex items-center justify-between gap-3 rounded-md border p-3 text-sm">
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning/5 p-3 text-sm">
                       <span className="flex items-center gap-2">
-                        <Clock className="w-4 h-4 text-warning" />
+                        <Clock className="w-4 h-4 text-warning shrink-0" aria-hidden="true" />
                         A {running.trigger_type} job is {running.status}
                         {running.status === 'pending' && ' — waiting for a worker to claim it'}
                         {running.cancel_requested && ' (cancellation requested)'}
@@ -386,6 +436,7 @@ export function AdminSourcesPage() {
                       <Button
                         size="sm"
                         variant="outline"
+                        className="min-h-11 shrink-0"
                         disabled={busy !== null || running.cancel_requested}
                         onClick={() =>
                           void act(`cancel-${running.id}`, async () => {
@@ -476,26 +527,26 @@ function SourceConfigEditor({
 
   if (!open) {
     return (
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+      <Button size="sm" variant="ghost" className="min-h-11" onClick={() => setOpen(true)}>
         Settings and extraction rules
       </Button>
     );
   }
 
   return (
-    <div className="space-y-3 rounded-md border p-3">
+    <div className="space-y-3 rounded-xl border bg-muted/30 p-3 sm:p-4">
       <div className="grid sm:grid-cols-3 gap-3">
         <label className="text-sm space-y-1">
           <span className="text-xs text-muted-foreground">Refresh every (hours)</span>
-          <Input value={hours} onChange={(e) => setHours(e.target.value)} inputMode="numeric" />
+          <Input className="h-11 text-base" value={hours} onChange={(e) => setHours(e.target.value)} inputMode="numeric" />
         </label>
         <label className="text-sm space-y-1">
           <span className="text-xs text-muted-foreground">Max pages per run</span>
-          <Input value={maxPages} onChange={(e) => setMaxPages(e.target.value)} inputMode="numeric" />
+          <Input className="h-11 text-base" value={maxPages} onChange={(e) => setMaxPages(e.target.value)} inputMode="numeric" />
         </label>
         <label className="text-sm space-y-1">
           <span className="text-xs text-muted-foreground">Pause between pages (ms)</span>
-          <Input value={rateLimit} onChange={(e) => setRateLimit(e.target.value)} inputMode="numeric" />
+          <Input className="h-11 text-base" value={rateLimit} onChange={(e) => setRateLimit(e.target.value)} inputMode="numeric" />
         </label>
       </div>
       <label className="text-sm space-y-1 block">
@@ -504,7 +555,7 @@ function SourceConfigEditor({
           than guessing a selector.
         </span>
         <textarea
-          className="w-full min-h-48 rounded-md border p-2 font-mono text-xs"
+          className="w-full min-h-48 rounded-lg border border-input bg-background p-3 font-mono text-base sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           value={configText}
           onChange={(e) => setConfigText(e.target.value)}
           spellCheck={false}
@@ -514,6 +565,7 @@ function SourceConfigEditor({
       <div className="flex gap-2">
         <Button
           size="sm"
+          className="min-h-11"
           disabled={busy}
           onClick={() => {
             setJsonError(null);
@@ -542,7 +594,7 @@ function SourceConfigEditor({
         >
           Save
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
+        <Button size="sm" variant="ghost" className="min-h-11" onClick={() => setOpen(false)} disabled={busy}>
           Close
         </Button>
       </div>
@@ -574,11 +626,11 @@ function SourceForm({
         <div className="grid sm:grid-cols-3 gap-3">
           <label className="text-sm space-y-1">
             <span className="text-xs text-muted-foreground">Name</span>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Example Market" />
+            <Input className="h-11 text-base" value={name} onChange={(e) => setName(e.target.value)} placeholder="Example Market" />
           </label>
           <label className="text-sm space-y-1">
             <span className="text-xs text-muted-foreground">Website</span>
-            <Input
+            <Input className="h-11 text-base"
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
               placeholder="https://example.bh"
@@ -586,13 +638,13 @@ function SourceForm({
           </label>
           <label className="text-sm space-y-1">
             <span className="text-xs text-muted-foreground">Refresh every (hours)</span>
-            <Input value={hours} onChange={(e) => setHours(e.target.value)} inputMode="numeric" />
+            <Input className="h-11 text-base" value={hours} onChange={(e) => setHours(e.target.value)} inputMode="numeric" />
           </label>
         </div>
         <label className="text-sm space-y-1 block">
           <span className="text-xs text-muted-foreground">Extraction rules (JSON)</span>
           <textarea
-            className="w-full min-h-64 rounded-md border p-2 font-mono text-xs"
+            className="w-full min-h-64 rounded-lg border border-input bg-background p-3 font-mono text-base sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             value={configText}
             onChange={(e) => setConfigText(e.target.value)}
             spellCheck={false}
