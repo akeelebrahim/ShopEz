@@ -50,87 +50,62 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Welcome Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">
-            {getGreeting()}, {user?.display_name?.split(' ')[0]} 👋
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Here's what's happening with your shopping today.
-          </p>
+      <section className="rounded-2xl bg-primary-800 text-white p-5 sm:p-7 flex flex-col gap-6">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
+          <div className="min-w-0">
+            <p className="text-sm text-primary-200">{getGreeting()}</p>
+            <h1 className="mt-1 text-3xl sm:text-4xl font-semibold truncate">
+              {user?.display_name?.split(' ')[0] ?? 'Welcome'}
+            </h1>
+            <p className="mt-2 text-sm text-primary-100 max-w-prose">
+              {lists.loading
+                ? 'Loading your lists…'
+                : activeLists.length > 0
+                  ? `You have ${activeLists.length} active ${activeLists.length === 1 ? 'list' : 'lists'} on the go.`
+                  : 'No active lists yet. Start one and add items from the catalogue.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild className="bg-white text-primary-800 hover:bg-primary-50 h-11">
+              <Link to="/lists/new">
+                <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
+                New list
+              </Link>
+            </Button>
+            <Button
+              variant="ghost"
+              asChild
+              className="h-11 border border-white/25 text-white hover:bg-white/10 hover:text-white"
+            >
+              <Link to="/catalogue">
+                <ShoppingCart className="w-4 h-4 mr-2" aria-hidden="true" />
+                Browse products
+              </Link>
+            </Button>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <Button asChild>
-            <Link to="/lists/new">
-              <Plus className="w-4 h-4 mr-2" />
-              New List
-            </Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link to="/catalogue">
-              <ShoppingCart className="w-4 h-4 mr-2" />
-              Browse Products
-            </Link>
-          </Button>
-        </div>
-      </div>
+      </section>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-primary-50 text-primary-600">
-                <ListChecks className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{stats.activeLists}</p>
-                <p className="text-xs text-muted-foreground">Active Lists</p>
-              </div>
+      <Card>
+        <dl className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-border [&>div:nth-child(2n)]:border-l [&>div:nth-child(2n)]:border-border lg:[&>div:nth-child(2n)]:border-l-0">
+          {[
+            { label: 'Active lists', value: String(stats.activeLists), icon: ListChecks },
+            { label: 'Completed', value: String(stats.completed), icon: CheckCircle2 },
+            { label: 'Total spent', value: formatBHD(stats.totalSpent), icon: TrendingUp },
+            { label: 'Prices seen', value: offers.loading ? '—' : String(stats.offers), icon: Package },
+          ].map(({ label, value, icon: Icon }) => (
+            <div key={label} className="p-4 sm:p-5">
+              <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Icon className="w-4 h-4 text-primary-600" aria-hidden="true" />
+                {label}
+              </dt>
+              <dd className="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tabular-nums tracking-tight">
+                {value}
+              </dd>
             </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-green-50 text-green-600">
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{stats.completed}</p>
-                <p className="text-xs text-muted-foreground">Completed</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-blue-50 text-blue-600">
-                <TrendingUp className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{formatBHD(stats.totalSpent)}</p>
-                <p className="text-xs text-muted-foreground">Total Spent</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-amber-50 text-amber-600">
-                <Package className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{offers.loading ? '—' : stats.offers}</p>
-                <p className="text-xs text-muted-foreground">Prices seen</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+          ))}
+        </dl>
+      </Card>
 
       {/* Active Shopping Lists */}
       <Card>
@@ -144,7 +119,7 @@ export function DashboardPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {lists.error && (
-            <div className="flex items-center justify-between gap-3 text-sm text-red-600">
+            <div role="alert" className="flex items-center justify-between gap-3 text-sm text-accent">
               <span className="break-words">{lists.error}</span>
               <Button variant="outline" size="sm" onClick={lists.reload}>Try again</Button>
             </div>
@@ -220,10 +195,10 @@ export function DashboardPage() {
                   to="/catalogue"
                   className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50"
                 >
-                  <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center text-lg overflow-hidden shrink-0">
+                  <div className="w-11 h-11 rounded-lg bg-muted flex items-center justify-center overflow-hidden shrink-0">
                     {offer.image_url
                       ? <img src={offer.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-contain" />
-                      : '📦'}
+                      : <Package className="w-5 h-5 text-muted-foreground" aria-hidden="true" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{offer.name}</p>

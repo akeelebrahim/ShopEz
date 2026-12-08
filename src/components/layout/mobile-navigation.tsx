@@ -17,7 +17,10 @@ interface MobileNavigationProps {
 
 export function MobileNavigation({ onMenuClick, unreadNotifications }: MobileNavigationProps) {
   return (
-    <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-border safe-area-bottom">
+    <nav
+      aria-label="Primary"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-t border-border safe-area-bottom"
+    >
       <div className="flex items-center justify-around h-16 px-2">
         {mobileNavItems.map((item) => (
           <NavLink
@@ -26,15 +29,24 @@ export function MobileNavigation({ onMenuClick, unreadNotifications }: MobileNav
             end={item.to === '/'}
             className={({ isActive }) =>
               cn(
-                'flex flex-col items-center justify-center gap-0.5 px-3 py-2 rounded-lg min-w-[60px] transition-colors',
-                isActive
-                  ? 'text-primary-600'
-                  : 'text-muted-foreground'
+                'flex flex-col items-center justify-center gap-1 px-3 min-h-11 min-w-16 rounded-lg transition-colors',
+                isActive ? 'text-primary-700' : 'text-muted-foreground'
               )
             }
           >
-            <item.icon className="w-5 h-5" />
-            <span className="text-xs font-medium">{item.label}</span>
+            {({ isActive }) => (
+              <>
+                <span
+                  className={cn(
+                    'flex items-center justify-center h-7 w-12 rounded-full transition-colors',
+                    isActive && 'bg-primary-100'
+                  )}
+                >
+                  <item.icon className="w-5 h-5" aria-hidden="true" />
+                </span>
+                <span className="text-xs font-medium">{item.label}</span>
+              </>
+            )}
           </NavLink>
         ))}
       </div>
@@ -50,26 +62,30 @@ interface AppHeaderProps {
 
 export function AppHeader({ onMenuClick, title, unreadNotifications }: AppHeaderProps) {
   return (
-    <header className="lg:hidden sticky top-0 z-30 flex items-center h-14 px-4 bg-white border-b border-border">
+    <header className="lg:hidden sticky top-0 z-30 flex items-center h-14 px-3 bg-white/95 backdrop-blur border-b border-border">
       <button
         onClick={onMenuClick}
-        className="p-2 -ml-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+        className="flex items-center justify-center w-11 h-11 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+        aria-label="Open menu"
       >
-        <Menu className="w-5 h-5" />
+        <Menu className="w-5 h-5" aria-hidden="true" />
       </button>
-      
-      {title && (
-        <h1 className="ml-3 text-lg font-semibold">{title}</h1>
+
+      {title ? (
+        <h1 className="ml-2 text-lg font-semibold">{title}</h1>
+      ) : (
+        <span className="ml-2 font-display text-base font-semibold tracking-tight">Smart Shopping</span>
       )}
-      
-      <div className="ml-auto flex items-center gap-2">
+
+      <div className="ml-auto flex items-center">
         <NavLink
           to="/notifications"
-          className="relative p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+          className="relative flex items-center justify-center w-11 h-11 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+          aria-label={unreadNotifications > 0 ? `Notifications, ${unreadNotifications} unread` : 'Notifications'}
         >
-          <Bell className="w-5 h-5" />
+          <Bell className="w-5 h-5" aria-hidden="true" />
           {unreadNotifications > 0 && (
-            <span className="absolute top-1 right-1 flex items-center justify-center w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold">
+            <span className="absolute top-1.5 right-1.5 flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-accent text-white text-[10px] font-bold">
               {unreadNotifications}
             </span>
           )}
