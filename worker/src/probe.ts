@@ -20,6 +20,7 @@
 
 import { launchBrowser, newIsolatedContext } from './browser.ts';
 import { defaultGuard, installRequestGuard } from './extract.ts';
+import { SCROLL_STEP_SOURCE, callSource } from './page-scripts.ts';
 
 /**
  * Runs inside the page. Source text rather than a function, so the worker's
@@ -80,6 +81,14 @@ const PROBE_SOURCE = `(() => {
     pricedElements: priced.length,
     linksWithPaths: document.querySelectorAll('a[href]').length,
     images: document.querySelectorAll('img').length,
+    structured: {
+      jsonLdBlocks: document.querySelectorAll('script[type="application/ld+json"]').length,
+      nextData: !!document.getElementById('__NEXT_DATA__'),
+      jsonScripts: document.querySelectorAll('script[type="application/json"]').length,
+    },
+    lazyImages: document.querySelectorAll('img[data-src], img[data-lazy-src], img[data-original], img[data-srcset]').length,
+    shadowHosts: [...document.querySelectorAll('*')].filter((e) => e.shadowRoot).length,
+    loadMoreHint: [...document.querySelectorAll('button, a')].some((e) => /load more|show more|view more|تحميل المزيد|عرض المزيد/i.test(e.textContent || '')),
     wallHint: /access denied|captcha|verify you are|unusual traffic|are you a robot|cloudflare|akamai/i.test(text),
     groups: [...groups.values()].sort((a, b) => b.count - a.count).slice(0, 5),
     textStart: clip(text, 300),
@@ -124,6 +133,12 @@ export async function probePage(url: string, options: ProbeOptions = {}): Promis
       // the probe is a diagnostic, not a crawler.
       await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
       await new Promise((resolve) => setTimeout(resolve, 2_000));
+      // A few bounded scroll steps, so lazy listings and lazy images show up
+      // in the summary the way they would during a real run.
+      for (let i = 0; i < 4; i++) {
+        await page.evaluate(callSource(SCROLL_STEP_SOURCE, '')).catch(() => undefined);
+        await new Promise((resolve) => setTimeout(resolve, 400));
+      }
     } catch (error) {
       navigationError = (error as Error).message.split('\n')[0].slice(0, 300);
     }

@@ -182,12 +182,56 @@ export function readExtractionConfig(raw: unknown): SourceExtractionConfig {
     throw new ConfigError('Extraction config has no region');
   }
 
+  const optionalString = (key: string): string | undefined => {
+    const v = c[key];
+    if (v === undefined || v === null) return undefined;
+    if (typeof v !== 'string' || v.trim() === '') throw new ConfigError(`${key} must be a non-empty string`);
+    return v;
+  };
+  const optionalChoice = <T extends string>(key: string, allowed: readonly T[]): T | undefined => {
+    const v = c[key];
+    if (v === undefined || v === null) return undefined;
+    if (typeof v !== 'string' || !(allowed as readonly string[]).includes(v)) {
+      throw new ConfigError(`${key} must be one of: ${allowed.join(', ')}`);
+    }
+    return v as T;
+  };
+  const optionalBoolean = (key: string): boolean | undefined => {
+    const v = c[key];
+    if (v === undefined || v === null) return undefined;
+    if (typeof v !== 'boolean') throw new ConfigError(`${key} must be true or false`);
+    return v;
+  };
+
+  let maxLoadMoreClicks: number | undefined;
+  if (c.maxLoadMoreClicks !== undefined && c.maxLoadMoreClicks !== null) {
+    if (typeof c.maxLoadMoreClicks !== 'number' || !Number.isInteger(c.maxLoadMoreClicks) || c.maxLoadMoreClicks < 0) {
+      throw new ConfigError('maxLoadMoreClicks must be a whole number of 0 or more');
+    }
+    maxLoadMoreClicks = Math.min(c.maxLoadMoreClicks, 100);
+  }
+
+  let dismissSelectors: string[] | undefined;
+  if (c.dismissSelectors !== undefined && c.dismissSelectors !== null) {
+    if (!Array.isArray(c.dismissSelectors) || !c.dismissSelectors.every((s) => typeof s === 'string' && s.trim() !== '')) {
+      throw new ConfigError('dismissSelectors must be a list of selectors');
+    }
+    dismissSelectors = (c.dismissSelectors as string[]).slice(0, 10);
+  }
+
   return {
     listingUrls,
     productSelector: c.productSelector,
     fields: f as SourceExtractionConfig['fields'],
     nextPageSelector: typeof c.nextPageSelector === 'string' ? c.nextPageSelector : undefined,
     waitForSelector: typeof c.waitForSelector === 'string' ? c.waitForSelector : undefined,
+    scroll: optionalChoice('scroll', ['auto', 'off'] as const),
+    loadMoreSelector: optionalString('loadMoreSelector'),
+    maxLoadMoreClicks,
+    dismissSelectors,
+    structuredData: optionalChoice('structuredData', ['auto', 'always', 'off'] as const),
+    structuredAssumeBhd: optionalBoolean('structuredAssumeBhd'),
+    loadImages: optionalBoolean('loadImages'),
     store: c.store,
     region: c.region,
     defaultUnit: typeof c.defaultUnit === 'string' ? c.defaultUnit : 'piece',
@@ -396,6 +440,8 @@ export async function runOneJob(options: RunJobOptions): Promise<RunOutcome> {
       'info',
       `visited ${report.pagesVisited} page${report.pagesVisited === 1 ? '' : 's'}, ` +
         `found ${report.products.length} product${report.products.length === 1 ? '' : 's'}` +
+        (report.productsWithImage !== undefined ? `, ${report.productsWithImage} with an image` : '') +
+        (report.structuredProducts ? `, ${report.structuredProducts} from structured data` : '') +
         (report.blockedRequests.length > 0 ? `, blocked ${report.blockedRequests.length} request(s)` : '') +
         (report.stoppedBecause ? `; stopped: ${report.stoppedBecause}` : '')
     );
