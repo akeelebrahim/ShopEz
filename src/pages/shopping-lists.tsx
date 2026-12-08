@@ -42,7 +42,7 @@ function Failed({ error, onRetry }: { error: string; onRetry: () => void }) {
   return (
     <Card>
       <CardContent className="p-4 flex items-start gap-3">
-        <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+        <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
         <div className="flex-1">
           <p className="text-sm font-medium">That did not load</p>
           <p className="text-xs text-muted-foreground mt-0.5 break-words">{error}</p>
@@ -86,7 +86,7 @@ function ShoppingListCard({ list, sharedWithMe }: { list: ShoppingList; sharedWi
                   {list.name}
                 </h3>
                 <Badge variant={statusVariant[list.status]}>{list.status}</Badge>
-                {sharedWithMe && <Badge variant="secondary" className="text-[10px]">shared with me</Badge>}
+                {sharedWithMe && <Badge variant="secondary">shared with me</Badge>}
               </div>
               {list.description && (
                 <p className="text-xs text-muted-foreground mt-0.5 truncate">{list.description}</p>
@@ -150,9 +150,9 @@ function PendingInvitations({ onChanged }: { onChanged: () => void }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
-        {problem && <p className="text-xs text-red-600">{problem}</p>}
+        {problem && <p className="text-xs text-accent">{problem}</p>}
         {(invites.data ?? []).map(invite => (
-          <div key={invite.id} className="flex items-center gap-3 p-3 rounded-lg bg-white border border-border">
+          <div key={invite.id} className="flex items-center gap-3 p-3 rounded-lg bg-background border border-border">
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium">A list you were invited to</p>
               <p className="text-xs text-muted-foreground">
@@ -189,7 +189,7 @@ export function ShoppingListsPage() {
     <div className="space-y-4 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">My Shopping Lists</h1>
+          <h1 className="text-3xl font-semibold text-balance">My Shopping Lists</h1>
           <p className="text-sm text-muted-foreground">
             {lists.loading ? 'Loading…' : lists.error ? 'Could not load your lists' : `${all.length} ${all.length === 1 ? 'list' : 'lists'} you can see`}
           </p>
@@ -205,23 +205,26 @@ export function ShoppingListsPage() {
       <PendingInvitations onChanged={lists.reload} />
 
       {/* Filters */}
-      <div className="flex gap-2 flex-wrap">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1 sm:min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
           <Input
+            type="search"
+            aria-label="Search lists"
             placeholder="Search lists..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
+            className="h-11 pl-9 text-base"
           />
         </div>
-        <div className="flex gap-1.5">
+        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0" role="group" aria-label="Filter by status">
           {['all', 'draft', 'active', 'shopping', 'completed'].map(status => (
             <button
               key={status}
               onClick={() => setStatusFilter(status)}
+              aria-pressed={statusFilter === status}
               className={cn(
-                'px-3 py-2 rounded-lg text-xs font-medium transition-colors capitalize',
+                'min-h-11 shrink-0 px-4 rounded-full text-sm font-medium transition-colors capitalize',
                 statusFilter === status
                   ? 'bg-primary-600 text-white'
                   : 'bg-muted text-muted-foreground hover:bg-muted/80'
@@ -236,7 +239,17 @@ export function ShoppingListsPage() {
       {lists.error ? (
         <Failed error={lists.error} onRetry={lists.reload} />
       ) : lists.loading ? (
-        <Loading label="Loading your lists" />
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" role="status" aria-label="Loading your lists">
+          {[0, 1, 2].map(i => (
+            <Card key={i}>
+              <CardContent className="p-4 space-y-4 animate-pulse">
+                <div className="h-4 w-2/3 rounded bg-muted" />
+                <div className="h-1.5 w-full rounded bg-muted" />
+                <div className="h-4 w-1/3 rounded bg-muted" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       ) : filteredLists.length > 0 ? (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredLists.map(list => (
@@ -272,11 +285,11 @@ export function ShoppingListsPage() {
 
 const statusIcon = (status: ItemStatus) => {
   switch (status) {
-    case 'purchased': return <CheckCircle2 className="w-4 h-4 text-green-600" />;
-    case 'unavailable': return <XCircle className="w-4 h-4 text-red-600" />;
-    case 'substituted': return <AlertTriangle className="w-4 h-4 text-amber-600" />;
-    case 'skipped': return <XCircle className="w-4 h-4 text-slate-400" />;
-    default: return <Clock className="w-4 h-4 text-slate-400" />;
+    case 'purchased': return <CheckCircle2 className="w-4 h-4 text-primary-700" />;
+    case 'unavailable': return <XCircle className="w-4 h-4 text-accent" />;
+    case 'substituted': return <AlertTriangle className="w-4 h-4 text-warning" />;
+    case 'skipped': return <XCircle className="w-4 h-4 text-muted-foreground" />;
+    default: return <Clock className="w-4 h-4 text-muted-foreground" />;
   }
 };
 
@@ -346,11 +359,11 @@ function MembersPanel({
             <Users className="w-4 h-4" />
             Shared with
           </h3>
-          <Badge variant="secondary" className="text-[10px]">you are {role ?? 'not a member'}</Badge>
+          <Badge variant="secondary">you are {role ?? 'not a member'}</Badge>
         </div>
 
         {members.error ? (
-          <p className="text-xs text-red-600">{members.error}</p>
+          <p className="text-xs text-accent">{members.error}</p>
         ) : members.loading ? (
           <p className="text-xs text-muted-foreground">Loading…</p>
         ) : (members.data ?? []).length === 0 ? (
@@ -366,17 +379,17 @@ function MembersPanel({
                     {label[0]?.toUpperCase()}
                   </div>
                   <span className="text-xs font-medium">{label}</span>
-                  <Badge variant="secondary" className="text-[10px]">{member.role}</Badge>
+                  <Badge variant="secondary">{member.role}</Badge>
                   {member.status !== 'accepted' && (
-                    <Badge variant="pending" className="text-[10px]">{member.status}</Badge>
+                    <Badge variant="pending">{member.status}</Badge>
                   )}
                   {role === 'owner' && (
                     <button
                       onClick={() => remove(member.id)}
-                      className="text-muted-foreground hover:text-red-600"
+                      className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:text-accent"
                       aria-label={`Remove ${label}`}
                     >
-                      <XCircle className="w-3.5 h-3.5" />
+                      <XCircle className="w-4 h-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -396,27 +409,28 @@ function MembersPanel({
                   placeholder="person@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="flex-1 min-w-[180px]"
+                  className="h-11 flex-1 min-w-[180px] text-base"
                 />
                 <select
                   value={inviteRole}
+                  aria-label="Role for the invited person"
                   onChange={(e) => setInviteRole(e.target.value as Exclude<MemberRole, 'owner'>)}
-                  className="rounded-md border border-input bg-white px-3 py-2 text-sm"
+                  className="h-11 rounded-md border border-input bg-background px-3 text-base"
                 >
                   <option value="shopper">Shopper — records what they bought</option>
                   <option value="planner">Planner — can change the list</option>
                 </select>
-                <Button onClick={invite} disabled={busy || !email.trim()}>
+                <Button className="h-11" onClick={invite} disabled={busy || !email.trim()}>
                   <Share2 className="w-4 h-4 mr-1.5" />
                   {busy ? 'Inviting…' : 'Invite'}
                 </Button>
               </div>
-              {problem && <p className="text-xs text-red-600">{problem}</p>}
-              {sent && <p className="text-xs text-green-700">{sent}</p>}
+              {problem && <p className="text-xs text-accent">{problem}</p>}
+              {sent && <p className="text-xs text-primary-700">{sent}</p>}
             </div>
           </>
         )}
-        {role !== 'owner' && problem && <p className="text-xs text-red-600 mt-2">{problem}</p>}
+        {role !== 'owner' && problem && <p className="text-xs text-accent mt-2">{problem}</p>}
       </CardContent>
     </Card>
   );
@@ -457,7 +471,8 @@ function AddItemRow({ listId, onAdded }: { listId: string; onAdded: () => void }
             placeholder="e.g., Basmati rice"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="flex-1 min-w-[180px]"
+            className="h-11 flex-1 min-w-[180px] text-base"
+            aria-label="Item name"
           />
           <Input
             type="number"
@@ -465,21 +480,21 @@ function AddItemRow({ listId, onAdded }: { listId: string; onAdded: () => void }
             step="any"
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
-            className="w-24"
+            className="h-11 w-24 text-base"
             aria-label="Quantity"
           />
           <Input
             value={unit}
             onChange={(e) => setUnit(e.target.value)}
-            className="w-24"
+            className="h-11 w-24 text-base"
             aria-label="Unit"
           />
-          <Button onClick={add} disabled={busy || !name.trim()}>
+          <Button className="h-11" onClick={add} disabled={busy || !name.trim()}>
             <Plus className="w-4 h-4 mr-1.5" />
             {busy ? 'Adding…' : 'Add'}
           </Button>
         </div>
-        {problem && <p className="text-xs text-red-600">{problem}</p>}
+        {problem && <p className="text-xs text-accent">{problem}</p>}
       </CardContent>
     </Card>
   );
@@ -581,7 +596,7 @@ export function ShoppingListDetailPage() {
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
       <div className="flex items-start gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/lists')}>
+        <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Back to Lists" onClick={() => navigate('/lists')}>
           <ChevronLeft className="w-5 h-5" />
         </Button>
         <div className="flex-1">
@@ -619,8 +634,8 @@ export function ShoppingListDetailPage() {
       </div>
 
       {problem && (
-        <Card className="border-red-200 bg-red-50/50">
-          <CardContent className="p-3 text-sm text-red-700">{problem}</CardContent>
+        <Card className="border-accent/30 bg-accent/5">
+          <CardContent className="p-3 text-sm text-accent">{problem}</CardContent>
         </Card>
       )}
 
@@ -633,11 +648,11 @@ export function ShoppingListDetailPage() {
               <p className="text-xs text-muted-foreground">Total Items</p>
             </div>
             <div className="text-center">
-              <p className="text-2xl font-bold text-green-600">{purchased}</p>
+              <p className="text-2xl font-bold text-primary-700">{purchased}</p>
               <p className="text-xs text-muted-foreground">Bought</p>
             </div>
             <div className="text-center">
-              <p className="text-2xl font-bold text-slate-400">{count - purchased}</p>
+              <p className="text-2xl font-bold text-muted-foreground">{count - purchased}</p>
               <p className="text-xs text-muted-foreground">Remaining</p>
             </div>
             <div className="text-center">
@@ -692,14 +707,14 @@ export function ShoppingListDetailPage() {
                     key={item.id}
                     className={cn(
                       'flex items-center gap-3 p-3 rounded-lg border transition-colors',
-                      item.status === 'purchased' ? 'bg-green-50/50 border-green-100' :
-                      item.status === 'unavailable' ? 'bg-red-50/50 border-red-100' :
+                      item.status === 'purchased' ? 'bg-primary-50/50 border-primary-200' :
+                      item.status === 'unavailable' ? 'bg-accent/5 border-accent/30' :
                       'border-border hover:bg-muted/50'
                     )}
                   >
                     {statusIcon(item.status)}
                     <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center text-sm shrink-0">
-                      {item.product?.category?.icon || '📦'}
+                      {item.product?.category?.icon || <Package className="w-4 h-4 text-muted-foreground" aria-hidden="true" />}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className={cn(
@@ -726,7 +741,7 @@ export function ShoppingListDetailPage() {
                       {canPlan && (
                         <button
                           onClick={() => drop(item.id)}
-                          className="text-muted-foreground hover:text-red-600"
+                          className="text-muted-foreground hover:text-accent"
                           aria-label={`Remove ${item.product?.name || item.custom_name || 'item'}`}
                         >
                           <Trash2 className="w-4 h-4" />
@@ -767,7 +782,7 @@ export function CreateListPage() {
   return (
     <div className="max-w-lg mx-auto space-y-6 animate-fade-in">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/lists')}>
+        <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Back to Lists" onClick={() => navigate('/lists')}>
           <ChevronLeft className="w-5 h-5" />
         </Button>
         <h1 className="text-2xl font-bold">Create Shopping List</h1>
@@ -789,10 +804,10 @@ export function CreateListPage() {
               placeholder="Optional notes about this list..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="flex w-full rounded-md border border-input bg-white px-3 py-2 text-sm min-h-[80px] resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm min-h-[80px] resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
-          {problem && <p className="text-sm text-red-600">{problem}</p>}
+          {problem && <p className="text-sm text-accent">{problem}</p>}
           <Separator />
           <div className="flex gap-2 justify-end">
             <Button variant="outline" onClick={() => navigate('/lists')} disabled={busy}>Cancel</Button>
