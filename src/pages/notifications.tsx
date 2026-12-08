@@ -5,6 +5,9 @@ import React, { useState } from 'react';
 import { Bell, CheckCircle2, ListChecks, AlertCircle, Tag, Loader2, AlertTriangle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageHero } from '@/components/ui/page-hero';
+import { ListSkeleton } from '@/components/ui/skeleton';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { useAsync } from '@/lib/use-async';
 import { listNotifications, markRead, markAllRead } from '@/lib/notifications';
@@ -22,8 +25,8 @@ const iconMap: Record<NotificationType, typeof Bell> = {
 };
 
 const colorMap: Record<NotificationType, string> = {
-  item_purchased: 'bg-primary-100 text-primary-700',
-  list_completed: 'bg-primary-100 text-primary-700',
+  item_purchased: 'bg-success-100 text-success-700',
+  list_completed: 'bg-success-100 text-success-700',
   list_assigned: 'bg-primary-100 text-primary-700',
   list_accepted: 'bg-primary-100 text-primary-700',
   list_rejected: 'bg-accent/10 text-accent',
@@ -65,10 +68,11 @@ export function NotificationsPage() {
 
   return (
     <div className="space-y-5 animate-fade-in">
-      <header className="flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-3xl font-semibold tracking-tight">Notifications</h1>
-          <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">
+      <PageHero
+        art="notifications"
+        title="Notifications"
+        description={
+          <span aria-live="polite">
             {notifications.loading
               ? 'Loading…'
               : notifications.error
@@ -76,15 +80,17 @@ export function NotificationsPage() {
                 : unreadCount === 0
                   ? 'You are all caught up'
                   : `${unreadCount} unread notification${unreadCount !== 1 ? 's' : ''}`}
-          </p>
-        </div>
-        {unreadCount > 0 && (
-          <Button variant="outline" className="h-11 shrink-0" onClick={readAll} disabled={busy}>
-            {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />}
-            {busy ? 'Marking…' : 'Mark all as read'}
-          </Button>
-        )}
-      </header>
+          </span>
+        }
+        actions={
+          unreadCount > 0 ? (
+            <Button variant="outline" className="h-11 shrink-0 bg-background/70" onClick={readAll} disabled={busy}>
+              {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />}
+              {busy ? 'Marking…' : 'Mark all as read'}
+            </Button>
+          ) : undefined
+        }
+      />
 
       {problem && <p role="alert" className="text-sm text-accent">{problem}</p>}
 
@@ -100,18 +106,15 @@ export function NotificationsPage() {
           </CardContent>
         </Card>
       ) : notifications.loading && rows.length === 0 ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          Loading your notifications
-        </div>
+        <ListSkeleton rows={4} label="Loading your notifications" />
       ) : rows.length === 0 ? (
         <Card>
-          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-primary-100 text-primary-700 flex items-center justify-center mb-4">
-              <Bell className="w-6 h-6" aria-hidden="true" />
-            </div>
-            <p className="font-display text-lg font-semibold">Nothing to catch up on</p>
-            <p className="mt-1 text-sm text-muted-foreground">Updates about your lists will show up here.</p>
+          <CardContent className="py-8">
+            <EmptyState
+              illustration="notifications"
+              title="Nothing to catch up on"
+              description="Updates about your lists will show up here."
+            />
           </CardContent>
         </Card>
       ) : (

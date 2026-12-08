@@ -16,6 +16,7 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHero } from '@/components/ui/page-hero';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import {
@@ -198,43 +199,37 @@ export function AdminSourcesPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <section className="rounded-2xl bg-primary-800 text-white p-5 sm:p-7">
-        <Link
-          to="/admin"
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-primary-200 hover:text-white"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          Administration
-        </Link>
-        <div className="mt-1 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
-          <div className="min-w-0">
-            <h1 className="text-3xl sm:text-4xl font-semibold">Shopping websites</h1>
-            <p className="mt-2 text-sm text-primary-100 max-w-prose">
-              Add a website, set how often it refreshes, and queue a refresh now. The worker does the
-              scraping; this page never fetches a shop page itself.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              className="bg-background text-primary-800 hover:bg-primary-50 h-11"
-              onClick={() => setAdding((v) => !v)}
-              aria-expanded={adding}
-            >
+      <PageHero
+        art="admin"
+        title="Shopping websites"
+        description="Add a website, set how often it refreshes, and queue a refresh now. The worker does the scraping; this page never fetches a shop page itself."
+        top={
+          <Link
+            to="/admin"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-foreground/70 hover:text-foreground"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            Administration
+          </Link>
+        }
+        actions={
+          <>
+            <Button className="h-11" onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
               <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
               Add website
             </Button>
             <Button
-              variant="ghost"
-              className="h-11 border border-white/25 text-white hover:bg-white/10 hover:text-white"
+              variant="outline"
+              className="h-11 bg-background/70"
               onClick={() => void load()}
               disabled={busy !== null}
             >
               <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
               Reload
             </Button>
-          </div>
-        </div>
-      </section>
+          </>
+        }
+      />
 
       <div aria-live="polite" className="space-y-3 empty:hidden">
         {error && (

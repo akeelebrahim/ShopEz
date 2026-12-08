@@ -36,12 +36,19 @@ export function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
       <div className="w-full max-w-sm">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary-600 text-white mb-4">
-            <ShoppingBag className="w-7 h-7" />
+        <div className="text-center mb-6">
+          <div className="rounded-3xl bg-tile-peach overflow-hidden aspect-[16/9] mb-5 relative">
+            <div className="absolute inset-0 animate-bob">
+              <img
+                src="/illustrations/auth-cart.png"
+                alt="A shopping cart full of groceries"
+                width={1408}
+                height={768}
+                className="w-full h-full object-cover scale-110"
+              />
+            </div>
           </div>
-          <h1 className="text-2xl font-bold">Smart Shopping</h1>
+          <h1 className="text-3xl">Smart Shopping</h1>
           <p className="text-sm text-muted-foreground mt-1">Bahrain</p>
         </div>
 
