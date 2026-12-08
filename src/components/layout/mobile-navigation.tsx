@@ -19,7 +19,7 @@ export function MobileNavigation({ onMenuClick, unreadNotifications }: MobileNav
   return (
     <nav
       aria-label="Primary"
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-t border-border safe-area-bottom"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur border-t border-border safe-area-bottom"
     >
       <div className="flex items-center justify-around h-16 px-2">
         {mobileNavItems.map((item) => (
@@ -62,7 +62,7 @@ interface AppHeaderProps {
 
 export function AppHeader({ onMenuClick, title, unreadNotifications }: AppHeaderProps) {
   return (
-    <header className="lg:hidden sticky top-0 z-30 flex items-center h-14 px-3 bg-white/95 backdrop-blur border-b border-border">
+    <header className="lg:hidden sticky top-0 z-30 flex items-center h-14 px-3 bg-background/95 backdrop-blur border-b border-border">
       <button
         onClick={onMenuClick}
         className="flex items-center justify-center w-11 h-11 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"

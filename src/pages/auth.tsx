@@ -53,7 +53,7 @@ export function LoginPage() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-600">
+                <div className="p-3 rounded-lg bg-accent/10 border border-accent/30 text-sm text-accent">
                   {error}
                 </div>
               )}
@@ -178,7 +178,7 @@ export function RegisterPage() {
           <CardContent className="pt-6">
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-600">
+                <div className="p-3 rounded-lg bg-accent/10 border border-accent/30 text-sm text-accent">
                   {error}
                 </div>
               )}
@@ -291,8 +291,8 @@ export function ForgotPasswordPage() {
           <CardContent>
             {sent ? (
               <div className="text-center space-y-4">
-                <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mx-auto">
-                  <Mail className="w-6 h-6 text-green-600" />
+                <div className="w-12 h-12 rounded-full bg-primary-100 flex items-center justify-center mx-auto">
+                  <Mail className="w-6 h-6 text-primary-700" />
                 </div>
                 <p className="text-sm text-muted-foreground">
                   We've sent a password reset link to <strong>{email}</strong>

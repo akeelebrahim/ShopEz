@@ -98,13 +98,13 @@ function RunLog({ jobId }: { jobId: string }) {
       </button>
       {open && (
         <ul className="mt-1 space-y-1 rounded border p-2 font-mono text-[11px] leading-snug">
-          {problem && <li className="text-red-700 break-words">{problem}</li>}
+          {problem && <li className="text-accent break-words">{problem}</li>}
           {lines === null && !problem && <li className="text-muted-foreground">Loading…</li>}
           {lines !== null && lines.length === 0 && (
             <li className="text-muted-foreground">This run wrote no log lines.</li>
           )}
           {(lines ?? []).slice().reverse().map((line, i) => (
-            <li key={i} className={line.level === 'error' ? 'text-red-700' : line.level === 'warn' ? 'text-amber-700' : ''}>
+            <li key={i} className={line.level === 'error' ? 'text-accent' : line.level === 'warn' ? 'text-warning' : ''}>
               {line.message}
               {/* Details are rendered as text, never as markup. */}
               {(line as { details?: unknown }).details ? (
@@ -123,14 +123,14 @@ function RunLog({ jobId }: { jobId: string }) {
 function statusBadge(status: string) {
   const tone =
     status === 'running'
-      ? 'bg-blue-50 text-blue-700'
+      ? 'bg-primary-50 text-primary-700'
       : status === 'completed'
-        ? 'bg-emerald-50 text-emerald-700'
+        ? 'bg-primary-50 text-primary-700'
         : status === 'failed' || status === 'error'
-          ? 'bg-red-50 text-red-700'
+          ? 'bg-accent/10 text-accent'
           : status === 'cancelled'
-            ? 'bg-neutral-100 text-neutral-600'
-            : 'bg-amber-50 text-amber-700';
+            ? 'bg-muted text-muted-foreground'
+            : 'bg-warning/5 text-warning';
   return <Badge className={tone}>{status}</Badge>;
 }
 
@@ -215,16 +215,16 @@ export function AdminSourcesPage() {
       </div>
 
       {error && (
-        <Card className="border-red-200">
-          <CardContent className="p-4 flex items-start gap-3 text-sm text-red-700">
+        <Card className="border-accent/30">
+          <CardContent className="p-4 flex items-start gap-3 text-sm text-accent">
             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
             <span>{error}</span>
           </CardContent>
         </Card>
       )}
       {notice && (
-        <Card className="border-emerald-200">
-          <CardContent className="p-4 flex items-start gap-3 text-sm text-emerald-700">
+        <Card className="border-primary-200">
+          <CardContent className="p-4 flex items-start gap-3 text-sm text-primary-700">
             <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
             <span>{notice}</span>
           </CardContent>
@@ -276,7 +276,7 @@ export function AdminSourcesPage() {
                         {source.is_enabled ? (
                           statusBadge(source.status)
                         ) : (
-                          <Badge className="bg-neutral-100 text-neutral-600">disabled</Badge>
+                          <Badge className="bg-muted text-muted-foreground">disabled</Badge>
                         )}
                       </CardTitle>
                       <p className="text-xs text-muted-foreground mt-1 break-all">{source.base_url}</p>
@@ -326,7 +326,7 @@ export function AdminSourcesPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="text-red-700"
+                        className="text-accent"
                         disabled={busy !== null}
                         onClick={() => {
                           // Removal is reversible in the sense that matters:
@@ -378,7 +378,7 @@ export function AdminSourcesPage() {
                   {running && (
                     <div className="flex items-center justify-between gap-3 rounded-md border p-3 text-sm">
                       <span className="flex items-center gap-2">
-                        <Clock className="w-4 h-4 text-amber-600" />
+                        <Clock className="w-4 h-4 text-warning" />
                         A {running.trigger_type} job is {running.status}
                         {running.status === 'pending' && ' — waiting for a worker to claim it'}
                         {running.cancel_requested && ' (cancellation requested)'}
@@ -420,7 +420,7 @@ export function AdminSourcesPage() {
                             <span className="text-muted-foreground">attempt {job.attempts}</span>
                           )}
                           {job.error_message && (
-                            <span className="text-red-700 break-all">{job.error_message}</span>
+                            <span className="text-accent break-all">{job.error_message}</span>
                           )}
                           <RunLog jobId={job.id} />
                         </div>
@@ -510,7 +510,7 @@ function SourceConfigEditor({
           spellCheck={false}
         />
       </label>
-      {jsonError && <p className="text-xs text-red-700">{jsonError}</p>}
+      {jsonError && <p className="text-xs text-accent">{jsonError}</p>}
       <div className="flex gap-2">
         <Button
           size="sm"
@@ -598,7 +598,7 @@ function SourceForm({
             spellCheck={false}
           />
         </label>
-        {formError && <p className="text-sm text-red-700">{formError}</p>}
+        {formError && <p className="text-sm text-accent">{formError}</p>}
         <div className="flex gap-2">
           <Button
             disabled={busy}

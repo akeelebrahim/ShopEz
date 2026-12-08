@@ -24,7 +24,7 @@ function Failed({ error, onRetry }: { error: string; onRetry: () => void }) {
   return (
     <Card>
       <CardContent className="p-4 flex items-start gap-3">
-        <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+        <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
         <div className="flex-1">
           <p className="text-sm font-medium">That did not load</p>
           <p className="text-xs text-muted-foreground mt-0.5 break-words">{error}</p>
@@ -67,7 +67,7 @@ export function SharedWithMePage() {
         <p className="text-sm text-muted-foreground">Shopping lists other people shared with you</p>
       </div>
 
-      {problem && <p className="text-sm text-red-600">{problem}</p>}
+      {problem && <p className="text-sm text-accent">{problem}</p>}
 
       {invites.error && <Failed error={invites.error} onRetry={invites.reload} />}
 
@@ -78,11 +78,11 @@ export function SharedWithMePage() {
           </h2>
           <div className="space-y-3">
             {pending.map(invite => (
-              <Card key={invite.id} className="border-amber-200 bg-amber-50/30">
+              <Card key={invite.id} className="border-warning/30 bg-warning/5">
                 <CardContent className="p-4">
                   <div className="flex items-start gap-3">
-                    <div className="p-2 rounded-full bg-amber-100">
-                      <UserPlus className="w-5 h-5 text-amber-600" />
+                    <div className="p-2 rounded-full bg-warning/10">
+                      <UserPlus className="w-5 h-5 text-warning" />
                     </div>
                     <div className="flex-1">
                       <h3 className="font-semibold">A list you were invited to</h3>
@@ -196,8 +196,8 @@ export function HistoryPage() {
             <Link key={list.id} to={`/lists/${list.id}`}>
               <Card className="hover:shadow-md transition-all">
                 <CardContent className="p-4 flex items-center gap-4">
-                  <div className="p-2 rounded-full bg-green-100">
-                    <CheckCircle2 className="w-5 h-5 text-green-600" />
+                  <div className="p-2 rounded-full bg-primary-100">
+                    <CheckCircle2 className="w-5 h-5 text-primary-700" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-sm">{list.name}</h3>

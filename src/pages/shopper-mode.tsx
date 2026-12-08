@@ -84,11 +84,11 @@ function PurchaseDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-      <div className="absolute inset-0 bg-black/50" onClick={busy ? undefined : onCancel} />
-      <div className="relative w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl p-6 space-y-4 animate-fade-in">
+      <div className="absolute inset-0 bg-foreground/50" onClick={busy ? undefined : onCancel} />
+      <div className="relative w-full sm:max-w-md bg-background rounded-t-2xl sm:rounded-2xl p-6 space-y-4 animate-fade-in">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
-            <CheckCircle2 className="w-6 h-6 text-green-600" />
+          <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center">
+            <CheckCircle2 className="w-6 h-6 text-primary-700" />
           </div>
           <div>
             <h3 className="font-semibold">{item.product?.name || item.custom_name}</h3>
@@ -157,7 +157,7 @@ function PurchaseDialog({
           </div>
         </div>
 
-        {problem && <p className="text-sm text-red-600">{problem}</p>}
+        {problem && <p className="text-sm text-accent">{problem}</p>}
 
         <div className="flex gap-2 pt-2">
           <Button variant="outline" className="flex-1" onClick={onCancel} disabled={busy}>Cancel</Button>
@@ -186,15 +186,15 @@ function ShopperProductCard({
   return (
     <Card className={cn(
       'overflow-hidden transition-all',
-      item.status === 'purchased' && 'border-green-200 bg-green-50/30',
-      item.status === 'unavailable' && 'border-red-200 bg-red-50/30',
-      item.status === 'substituted' && 'border-amber-200 bg-amber-50/30',
-      item.status === 'skipped' && 'border-slate-200 bg-slate-50/30 opacity-60',
+      item.status === 'purchased' && 'border-primary-200 bg-primary-50/50',
+      item.status === 'unavailable' && 'border-accent/30 bg-accent/5',
+      item.status === 'substituted' && 'border-warning/30 bg-warning/5',
+      item.status === 'skipped' && 'border-border bg-muted/50 opacity-60',
     )}>
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
           <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center text-2xl shrink-0">
-            {item.product?.category?.icon || '📦'}
+            {item.product?.category?.icon || <Package className="w-6 h-6 text-muted-foreground" aria-hidden="true" />}
           </div>
 
           <div className="flex-1 min-w-0">
@@ -218,7 +218,7 @@ function ShopperProductCard({
               </p>
             )}
             {item.actual_price !== null && (
-              <p className="text-sm font-semibold text-green-600 mt-1">
+              <p className="text-sm font-semibold text-primary-700 mt-1">
                 Paid: {formatBHD(item.actual_price)}
                 {item.purchased_quantity !== null && item.purchased_quantity !== item.quantity && (
                   <span className="text-xs font-normal text-muted-foreground ml-2">
@@ -228,10 +228,10 @@ function ShopperProductCard({
               </p>
             )}
             {item.status === 'unavailable' && (
-              <p className="text-sm text-red-600 mt-1 font-medium">Not available in store</p>
+              <p className="text-sm text-accent mt-1 font-medium">Not available in store</p>
             )}
             {item.replacement_text && (
-              <p className="text-sm text-amber-600 mt-1">Substituted: {item.replacement_text}</p>
+              <p className="text-sm text-warning mt-1">Substituted: {item.replacement_text}</p>
             )}
             {item.shopper_notes && (
               <p className="text-xs text-muted-foreground mt-1">{item.shopper_notes}</p>
@@ -240,21 +240,21 @@ function ShopperProductCard({
 
           <div className="shrink-0">
             {busy && <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />}
-            {!busy && item.status === 'purchased' && <CheckCircle2 className="w-6 h-6 text-green-600" />}
-            {!busy && item.status === 'unavailable' && <XCircle className="w-6 h-6 text-red-600" />}
-            {!busy && item.status === 'substituted' && <AlertTriangle className="w-6 h-6 text-amber-600" />}
-            {!busy && item.status === 'skipped' && <SkipForward className="w-6 h-6 text-slate-400" />}
+            {!busy && item.status === 'purchased' && <CheckCircle2 className="w-6 h-6 text-primary-700" />}
+            {!busy && item.status === 'unavailable' && <XCircle className="w-6 h-6 text-accent" />}
+            {!busy && item.status === 'substituted' && <AlertTriangle className="w-6 h-6 text-warning" />}
+            {!busy && item.status === 'skipped' && <SkipForward className="w-6 h-6 text-muted-foreground" />}
           </div>
         </div>
 
-        {problem && <p className="text-sm text-red-600 mt-3">{problem}</p>}
+        {problem && <p className="text-sm text-accent mt-3">{problem}</p>}
 
         {isPending && canRecord && (
           <div className="grid grid-cols-4 gap-2 mt-4">
             <button
               onClick={() => onPurchase(item)}
               disabled={busy}
-              className="flex flex-col items-center gap-1 p-3 rounded-xl bg-green-50 text-green-700 hover:bg-green-100 active:bg-green-200 transition-colors border border-green-200 disabled:opacity-50"
+              className="flex flex-col items-center gap-1 p-3 rounded-xl bg-primary-50 text-primary-700 hover:bg-primary-100 active:bg-primary-200 transition-colors border border-primary-200 disabled:opacity-50"
             >
               <CheckCircle2 className="w-5 h-5" />
               <span className="text-[10px] font-semibold">Bought</span>
@@ -262,7 +262,7 @@ function ShopperProductCard({
             <button
               onClick={() => onStatusChange(item.id, 'unavailable')}
               disabled={busy}
-              className="flex flex-col items-center gap-1 p-3 rounded-xl bg-red-50 text-red-700 hover:bg-red-100 active:bg-red-200 transition-colors border border-red-200 disabled:opacity-50"
+              className="flex flex-col items-center gap-1 p-3 rounded-xl bg-accent/10 text-accent hover:bg-accent/10 active:bg-accent/20 transition-colors border border-accent/30 disabled:opacity-50"
             >
               <XCircle className="w-5 h-5" />
               <span className="text-[10px] font-semibold">Missing</span>
@@ -270,7 +270,7 @@ function ShopperProductCard({
             <button
               onClick={() => onPurchase(item)}
               disabled={busy}
-              className="flex flex-col items-center gap-1 p-3 rounded-xl bg-amber-50 text-amber-700 hover:bg-amber-100 active:bg-amber-200 transition-colors border border-amber-200 disabled:opacity-50"
+              className="flex flex-col items-center gap-1 p-3 rounded-xl bg-warning/5 text-warning hover:bg-warning/10 active:bg-warning/20 transition-colors border border-warning/30 disabled:opacity-50"
             >
               <AlertTriangle className="w-5 h-5" />
               <span className="text-[10px] font-semibold">Replace</span>
@@ -278,7 +278,7 @@ function ShopperProductCard({
             <button
               onClick={() => onStatusChange(item.id, 'skipped')}
               disabled={busy}
-              className="flex flex-col items-center gap-1 p-3 rounded-xl bg-slate-50 text-slate-600 hover:bg-slate-100 active:bg-slate-200 transition-colors border border-slate-200 disabled:opacity-50"
+              className="flex flex-col items-center gap-1 p-3 rounded-xl bg-muted/50 text-muted-foreground hover:bg-muted active:bg-border transition-colors border border-border disabled:opacity-50"
             >
               <SkipForward className="w-5 h-5" />
               <span className="text-[10px] font-semibold">Skip</span>
@@ -438,7 +438,7 @@ export function ShopperModePage() {
   return (
     <div className="min-h-screen bg-muted/30 pb-24">
       {/* Shopper Header */}
-      <div className="sticky top-0 z-30 bg-white border-b border-border shadow-sm">
+      <div className="sticky top-0 z-30 bg-background border-b border-border shadow-sm">
         <div className="flex items-center gap-3 px-4 h-14">
           <Button variant="ghost" size="icon" onClick={() => navigate(`/lists/${listId}`)}>
             <ChevronLeft className="w-5 h-5" />
@@ -458,23 +458,23 @@ export function ShopperModePage() {
       </div>
 
       {!canRecord && (
-        <div className="mx-4 mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-800">
+        <div className="mx-4 mt-4 p-4 rounded-xl bg-warning/5 border border-warning/30 text-sm text-warning">
           You can see this list but are not a member of it any more, so you cannot record purchases.
         </div>
       )}
 
       {items.error && (
-        <div className="mx-4 mt-4 p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700 flex items-center justify-between gap-3">
+        <div className="mx-4 mt-4 p-4 rounded-xl bg-accent/10 border border-accent/30 text-sm text-accent flex items-center justify-between gap-3">
           <span className="break-words">{items.error}</span>
           <Button variant="outline" size="sm" onClick={items.reload}>Try again</Button>
         </div>
       )}
 
       {allDone && (
-        <div className="mx-4 mt-4 p-4 rounded-xl bg-green-50 border border-green-200 text-center">
-          <CheckCircle2 className="w-10 h-10 text-green-600 mx-auto mb-2" />
-          <h3 className="font-semibold text-green-800">Every item is dealt with</h3>
-          <p className="text-sm text-green-600 mt-1">Total spent: {formatBHD(runningTotal)}</p>
+        <div className="mx-4 mt-4 p-4 rounded-xl bg-primary-50 border border-primary-200 text-center">
+          <CheckCircle2 className="w-10 h-10 text-primary-700 mx-auto mb-2" />
+          <h3 className="font-semibold text-primary-700">Every item is dealt with</h3>
+          <p className="text-sm text-primary-700 mt-1">Total spent: {formatBHD(runningTotal)}</p>
           <Button className="mt-3" onClick={() => navigate(`/lists/${listId}`)}>
             View Summary <ArrowRight className="w-4 h-4 ml-2" />
           </Button>
@@ -529,7 +529,7 @@ export function ShopperModePage() {
               className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-2 w-full"
               aria-expanded={showCompleted}
             >
-              <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-primary-700" />
               Done ({completedItems.length})
               <span className="ml-auto">{showCompleted ? '▼' : '▶'}</span>
             </button>
@@ -553,7 +553,7 @@ export function ShopperModePage() {
       </div>
 
       {/* Sticky Bottom Summary */}
-      <div className="fixed bottom-16 lg:bottom-0 left-0 right-0 lg:left-64 bg-white border-t border-border shadow-lg z-20">
+      <div className="fixed bottom-16 lg:bottom-0 left-0 right-0 lg:left-64 bg-background border-t border-border shadow-lg z-20">
         <div className="flex items-center justify-between px-4 py-3">
           <div>
             <p className="text-xs text-muted-foreground">Running Total</p>
@@ -561,12 +561,12 @@ export function ShopperModePage() {
           </div>
           <div className="flex items-center gap-4 text-center">
             <div>
-              <p className="text-lg font-bold text-green-600">{purchasedCount}</p>
+              <p className="text-lg font-bold text-primary-700">{purchasedCount}</p>
               <p className="text-[10px] text-muted-foreground">Bought</p>
             </div>
             <div className="w-px h-8 bg-border" />
             <div>
-              <p className="text-lg font-bold text-slate-400">{pendingItems.length}</p>
+              <p className="text-lg font-bold text-muted-foreground">{pendingItems.length}</p>
               <p className="text-[10px] text-muted-foreground">Left</p>
             </div>
           </div>

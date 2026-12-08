@@ -42,7 +42,7 @@ function Failed({ error, onRetry }: { error: string; onRetry: () => void }) {
   return (
     <Card>
       <CardContent className="p-4 flex items-start gap-3">
-        <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+        <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
         <div className="flex-1">
           <p className="text-sm font-medium">That did not load</p>
           <p className="text-xs text-muted-foreground mt-0.5 break-words">{error}</p>
@@ -150,9 +150,9 @@ function PendingInvitations({ onChanged }: { onChanged: () => void }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
-        {problem && <p className="text-xs text-red-600">{problem}</p>}
+        {problem && <p className="text-xs text-accent">{problem}</p>}
         {(invites.data ?? []).map(invite => (
-          <div key={invite.id} className="flex items-center gap-3 p-3 rounded-lg bg-white border border-border">
+          <div key={invite.id} className="flex items-center gap-3 p-3 rounded-lg bg-background border border-border">
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium">A list you were invited to</p>
               <p className="text-xs text-muted-foreground">
@@ -272,11 +272,11 @@ export function ShoppingListsPage() {
 
 const statusIcon = (status: ItemStatus) => {
   switch (status) {
-    case 'purchased': return <CheckCircle2 className="w-4 h-4 text-green-600" />;
-    case 'unavailable': return <XCircle className="w-4 h-4 text-red-600" />;
-    case 'substituted': return <AlertTriangle className="w-4 h-4 text-amber-600" />;
-    case 'skipped': return <XCircle className="w-4 h-4 text-slate-400" />;
-    default: return <Clock className="w-4 h-4 text-slate-400" />;
+    case 'purchased': return <CheckCircle2 className="w-4 h-4 text-primary-700" />;
+    case 'unavailable': return <XCircle className="w-4 h-4 text-accent" />;
+    case 'substituted': return <AlertTriangle className="w-4 h-4 text-warning" />;
+    case 'skipped': return <XCircle className="w-4 h-4 text-muted-foreground" />;
+    default: return <Clock className="w-4 h-4 text-muted-foreground" />;
   }
 };
 
@@ -350,7 +350,7 @@ function MembersPanel({
         </div>
 
         {members.error ? (
-          <p className="text-xs text-red-600">{members.error}</p>
+          <p className="text-xs text-accent">{members.error}</p>
         ) : members.loading ? (
           <p className="text-xs text-muted-foreground">Loading…</p>
         ) : (members.data ?? []).length === 0 ? (
@@ -373,7 +373,7 @@ function MembersPanel({
                   {role === 'owner' && (
                     <button
                       onClick={() => remove(member.id)}
-                      className="text-muted-foreground hover:text-red-600"
+                      className="text-muted-foreground hover:text-accent"
                       aria-label={`Remove ${label}`}
                     >
                       <XCircle className="w-3.5 h-3.5" />
@@ -401,7 +401,7 @@ function MembersPanel({
                 <select
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value as Exclude<MemberRole, 'owner'>)}
-                  className="rounded-md border border-input bg-white px-3 py-2 text-sm"
+                  className="rounded-md border border-input bg-background px-3 py-2 text-sm"
                 >
                   <option value="shopper">Shopper — records what they bought</option>
                   <option value="planner">Planner — can change the list</option>
@@ -411,12 +411,12 @@ function MembersPanel({
                   {busy ? 'Inviting…' : 'Invite'}
                 </Button>
               </div>
-              {problem && <p className="text-xs text-red-600">{problem}</p>}
-              {sent && <p className="text-xs text-green-700">{sent}</p>}
+              {problem && <p className="text-xs text-accent">{problem}</p>}
+              {sent && <p className="text-xs text-primary-700">{sent}</p>}
             </div>
           </>
         )}
-        {role !== 'owner' && problem && <p className="text-xs text-red-600 mt-2">{problem}</p>}
+        {role !== 'owner' && problem && <p className="text-xs text-accent mt-2">{problem}</p>}
       </CardContent>
     </Card>
   );
@@ -479,7 +479,7 @@ function AddItemRow({ listId, onAdded }: { listId: string; onAdded: () => void }
             {busy ? 'Adding…' : 'Add'}
           </Button>
         </div>
-        {problem && <p className="text-xs text-red-600">{problem}</p>}
+        {problem && <p className="text-xs text-accent">{problem}</p>}
       </CardContent>
     </Card>
   );
@@ -619,8 +619,8 @@ export function ShoppingListDetailPage() {
       </div>
 
       {problem && (
-        <Card className="border-red-200 bg-red-50/50">
-          <CardContent className="p-3 text-sm text-red-700">{problem}</CardContent>
+        <Card className="border-accent/30 bg-accent/5">
+          <CardContent className="p-3 text-sm text-accent">{problem}</CardContent>
         </Card>
       )}
 
@@ -633,11 +633,11 @@ export function ShoppingListDetailPage() {
               <p className="text-xs text-muted-foreground">Total Items</p>
             </div>
             <div className="text-center">
-              <p className="text-2xl font-bold text-green-600">{purchased}</p>
+              <p className="text-2xl font-bold text-primary-700">{purchased}</p>
               <p className="text-xs text-muted-foreground">Bought</p>
             </div>
             <div className="text-center">
-              <p className="text-2xl font-bold text-slate-400">{count - purchased}</p>
+              <p className="text-2xl font-bold text-muted-foreground">{count - purchased}</p>
               <p className="text-xs text-muted-foreground">Remaining</p>
             </div>
             <div className="text-center">
@@ -692,14 +692,14 @@ export function ShoppingListDetailPage() {
                     key={item.id}
                     className={cn(
                       'flex items-center gap-3 p-3 rounded-lg border transition-colors',
-                      item.status === 'purchased' ? 'bg-green-50/50 border-green-100' :
-                      item.status === 'unavailable' ? 'bg-red-50/50 border-red-100' :
+                      item.status === 'purchased' ? 'bg-primary-50/50 border-primary-200' :
+                      item.status === 'unavailable' ? 'bg-accent/5 border-accent/30' :
                       'border-border hover:bg-muted/50'
                     )}
                   >
                     {statusIcon(item.status)}
                     <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center text-sm shrink-0">
-                      {item.product?.category?.icon || '📦'}
+                      {item.product?.category?.icon || <Package className="w-4 h-4 text-muted-foreground" aria-hidden="true" />}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className={cn(
@@ -726,7 +726,7 @@ export function ShoppingListDetailPage() {
                       {canPlan && (
                         <button
                           onClick={() => drop(item.id)}
-                          className="text-muted-foreground hover:text-red-600"
+                          className="text-muted-foreground hover:text-accent"
                           aria-label={`Remove ${item.product?.name || item.custom_name || 'item'}`}
                         >
                           <Trash2 className="w-4 h-4" />
@@ -789,10 +789,10 @@ export function CreateListPage() {
               placeholder="Optional notes about this list..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="flex w-full rounded-md border border-input bg-white px-3 py-2 text-sm min-h-[80px] resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm min-h-[80px] resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
-          {problem && <p className="text-sm text-red-600">{problem}</p>}
+          {problem && <p className="text-sm text-accent">{problem}</p>}
           <Separator />
           <div className="flex gap-2 justify-end">
             <Button variant="outline" onClick={() => navigate('/lists')} disabled={busy}>Cancel</Button>

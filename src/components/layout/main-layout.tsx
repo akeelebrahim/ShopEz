@@ -42,7 +42,7 @@ export function MainLayout() {
             className="absolute inset-0 bg-foreground/50"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="absolute left-0 top-0 bottom-0 w-72 bg-white shadow-xl animate-slide-in">
+          <div className="absolute left-0 top-0 bottom-0 w-72 bg-background shadow-xl animate-slide-in">
             <div className="flex items-center justify-between px-4 h-14 border-b border-border">
               <div className="flex items-center gap-2">
                 <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-700 text-white">
@@ -99,7 +99,7 @@ export function MainLayout() {
                 </>
               )}
             </nav>
-            <div className="absolute bottom-0 left-0 right-0 p-3 border-t border-border bg-white">
+            <div className="absolute bottom-0 left-0 right-0 p-3 border-t border-border bg-background">
               <div className="flex items-center gap-3 px-3 py-2">
                 <Avatar className="w-8 h-8">
                   <AvatarFallback name={user?.display_name} />

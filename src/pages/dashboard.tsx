@@ -66,7 +66,7 @@ export function DashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button asChild className="bg-white text-primary-800 hover:bg-primary-50 h-11">
+            <Button asChild className="bg-background text-primary-800 hover:bg-primary-50 h-11">
               <Link to="/lists/new">
                 <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
                 New list
@@ -181,7 +181,7 @@ export function DashboardPage() {
           </CardHeader>
           <CardContent className="space-y-2">
             {offers.error ? (
-              <p className="text-sm text-red-600 break-words">{offers.error}</p>
+              <p className="text-sm text-accent break-words">{offers.error}</p>
             ) : offers.loading ? (
               <p className="text-sm text-muted-foreground">Loading…</p>
             ) : (offers.data ?? []).length === 0 ? (
@@ -224,7 +224,7 @@ export function DashboardPage() {
           </CardHeader>
           <CardContent className="space-y-2">
             {notifications.error && (
-              <p className="text-sm text-red-600 break-words">{notifications.error}</p>
+              <p className="text-sm text-accent break-words">{notifications.error}</p>
             )}
             {notifications.loading && <p className="text-sm text-muted-foreground">Loading…</p>}
             {!notifications.loading && !notifications.error && (notifications.data ?? []).length === 0 && (
@@ -233,9 +233,9 @@ export function DashboardPage() {
             {(notifications.data ?? []).map((notif) => (
               <div key={notif.id} className={`flex items-start gap-3 p-2 rounded-lg ${!notif.is_read ? 'bg-primary-50/50' : ''}`}>
                 <div className={`p-1.5 rounded-full ${
-                  notif.type === 'item_purchased' ? 'bg-green-100 text-green-600' :
-                  notif.type === 'list_completed' ? 'bg-blue-100 text-blue-600' :
-                  'bg-slate-100 text-slate-600'
+                  notif.type === 'item_purchased' ? 'bg-primary-100 text-primary-700' :
+                  notif.type === 'list_completed' ? 'bg-primary-100 text-primary-700' :
+                  'bg-muted text-muted-foreground'
                 }`}>
                   {notif.type === 'item_purchased' ? <CheckCircle2 className="w-3.5 h-3.5" /> :
                    notif.type === 'list_completed' ? <ListChecks className="w-3.5 h-3.5" /> :

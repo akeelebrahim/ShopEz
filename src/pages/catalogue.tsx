@@ -18,7 +18,7 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Search, Grid3X3, List as ListIcon, ExternalLink, Loader2, AlertTriangle,
-  Clock, CheckCircle2, XCircle, Plus,
+  Clock, CheckCircle2, XCircle, Plus, Package,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -86,18 +86,23 @@ function AddToListPanel({ offer, onClose }: { offer: Offer; onClose: () => void 
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl p-6 space-y-4 animate-fade-in max-h-[80vh] overflow-y-auto">
+      <div className="absolute inset-0 bg-foreground/50" onClick={onClose} aria-hidden="true" />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Add to a list"
+        className="relative w-full sm:max-w-md bg-background rounded-t-2xl sm:rounded-2xl p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-4 animate-fade-in max-h-[80vh] overflow-y-auto shadow-xl"
+      >
         <div>
-          <h3 className="font-semibold">Add to a list</h3>
+          <h3 className="font-display text-lg font-semibold">Add to a list</h3>
           <p className="text-sm text-muted-foreground mt-0.5">{offer.name}</p>
         </div>
 
-        {problem && <p className="text-sm text-red-600">{problem}</p>}
-        {added && <p className="text-sm text-green-700">Added to {added}.</p>}
+        {problem && <p className="text-sm text-accent" role="alert">{problem}</p>}
+        {added && <p className="text-sm text-primary-700" role="status">Added to {added}.</p>}
 
         {lists.error ? (
-          <p className="text-sm text-red-600">{lists.error}</p>
+          <p className="text-sm text-accent" role="alert">{lists.error}</p>
         ) : lists.loading ? (
           <p className="text-sm text-muted-foreground">Loading your lists…</p>
         ) : (lists.data ?? []).length === 0 ? (
@@ -112,7 +117,7 @@ function AddToListPanel({ offer, onClose }: { offer: Offer; onClose: () => void 
                 key={list.id}
                 onClick={() => add(list)}
                 disabled={busy === list.id}
-                className="w-full flex items-center justify-between gap-3 p-3 rounded-lg border border-border hover:bg-muted/50 text-left disabled:opacity-50"
+                className="w-full min-h-11 flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-border hover:bg-muted/60 hover:border-primary-300 text-left disabled:opacity-50 transition-colors"
               >
                 <span className="text-sm font-medium truncate">{list.name}</span>
                 {busy === list.id
@@ -131,8 +136,8 @@ function AddToListPanel({ offer, onClose }: { offer: Offer; onClose: () => void 
 
 function OfferCard({ offer, onAdd }: { offer: Offer; onAdd: (o: Offer) => void }) {
   return (
-    <Card className="group hover:shadow-md transition-all duration-200 overflow-hidden">
-      <div className="aspect-square bg-muted/50 flex items-center justify-center relative">
+    <Card className="group flex flex-col hover:border-primary-300 hover:shadow-md transition-all duration-200 overflow-hidden">
+      <div className="aspect-square bg-muted/60 flex items-center justify-center relative">
         {offer.image_url ? (
           // Referrer withheld: the store does not need to be told which of our
           // pages a viewer is on.
@@ -141,54 +146,55 @@ function OfferCard({ offer, onAdd }: { offer: Offer; onAdd: (o: Offer) => void }
             alt={offer.name}
             loading="lazy"
             referrerPolicy="no-referrer"
-            className="w-full h-full object-contain"
+            className="w-full h-full object-contain p-2 mix-blend-multiply"
           />
         ) : (
-          <span className="text-5xl">📦</span>
+          <Package className="w-10 h-10 text-muted-foreground/60" aria-hidden="true" />
         )}
         <div className="absolute top-2 left-2">
           <FreshnessBadge offer={offer} />
         </div>
       </div>
-      <CardContent className="p-3">
-        <div className="space-y-1.5">
-          <h3 className="text-sm font-medium leading-tight line-clamp-2" title={offer.name}>
+      <CardContent className="p-3 flex-1">
+        <div className="flex h-full flex-col gap-1.5">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground truncate">{offer.store}</p>
+          <h3 className="text-sm font-medium leading-snug line-clamp-2" title={offer.name}>
             {offer.name}
           </h3>
           {offer.name_ar && (
             <p className="text-xs text-muted-foreground line-clamp-1" dir="rtl">{offer.name_ar}</p>
           )}
-          <div className="flex items-baseline gap-1.5 flex-wrap">
-            <span className={cn(
-              'text-lg font-bold',
-              offer.price_fils === null ? 'text-muted-foreground text-sm font-normal' : 'text-primary-600'
-            )}>
-              {offerPriceLabel(offer)}
-            </span>
-            {offer.pack_size && <span className="text-xs text-muted-foreground">{offer.pack_size}</span>}
-          </div>
-          <p className="text-[11px] text-muted-foreground leading-snug">{freshnessLabel(offer)}</p>
-          <div className="flex items-center justify-between pt-1 gap-2">
-            <Badge variant="secondary" className="text-[10px] truncate">{offer.store}</Badge>
-            <div className="flex items-center gap-1">
-              <a
-                href={offer.product_url}
-                target="_blank"
-                rel="noreferrer noopener nofollow"
-                className="p-1.5 text-muted-foreground hover:text-foreground"
-                aria-label={`Open ${offer.name} at ${offer.store}`}
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-7 text-xs text-primary-600 hover:text-primary-700 hover:bg-primary-50"
-                onClick={() => onAdd(offer)}
-              >
-                + Add
-              </Button>
+          <div className="mt-auto pt-1">
+            <div className="flex items-baseline gap-1.5 flex-wrap">
+              <span className={cn(
+                'font-display tabular-nums',
+                offer.price_fils === null ? 'text-muted-foreground text-sm' : 'text-xl font-semibold text-primary-700'
+              )}>
+                {offerPriceLabel(offer)}
+              </span>
+              {offer.pack_size && <span className="text-xs text-muted-foreground">{offer.pack_size}</span>}
             </div>
+            <p className="text-xs text-muted-foreground leading-snug mt-0.5">{freshnessLabel(offer)}</p>
+          </div>
+          <div className="flex items-center justify-between pt-2 gap-2 border-t border-border">
+            <a
+              href={offer.product_url}
+              target="_blank"
+              rel="noreferrer noopener nofollow"
+              className="inline-flex size-11 -ml-2 items-center justify-center text-muted-foreground hover:text-foreground"
+              aria-label={`Open ${offer.name} at ${offer.store}`}
+            >
+              <ExternalLink className="w-4 h-4" aria-hidden="true" />
+            </a>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-11 px-3 text-primary-700 hover:text-primary-800 hover:bg-primary-50"
+              onClick={() => onAdd(offer)}
+            >
+              <Plus className="w-4 h-4 mr-1" aria-hidden="true" />
+              Add
+            </Button>
           </div>
         </div>
       </CardContent>
@@ -236,8 +242,8 @@ export function CataloguePage() {
     <div className="space-y-4 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Prices</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="font-display text-3xl font-semibold tracking-tight">Prices</h1>
+          <p className="text-sm text-muted-foreground mt-1" aria-live="polite">
             {offers.loading
               ? 'Loading…'
               : offers.error
@@ -245,22 +251,28 @@ export function CataloguePage() {
                 : `${rows.length} ${rows.length === 1 ? 'item' : 'items'} read from store pages`}
           </p>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex gap-1 rounded-xl bg-muted p-1 self-start">
           <button
             onClick={() => setView('grid')}
-            className={cn('p-2 rounded-lg', view === 'grid' ? 'bg-primary-600 text-white' : 'bg-muted text-muted-foreground')}
+            className={cn(
+              'size-11 sm:size-9 inline-flex items-center justify-center rounded-lg transition-colors',
+              view === 'grid' ? 'bg-background text-primary-700 shadow-sm' : 'text-muted-foreground hover:text-foreground'
+            )}
             aria-label="Grid view"
             aria-pressed={view === 'grid'}
           >
-            <Grid3X3 className="w-4 h-4" />
+            <Grid3X3 className="w-4 h-4" aria-hidden="true" />
           </button>
           <button
             onClick={() => setView('list')}
-            className={cn('p-2 rounded-lg', view === 'list' ? 'bg-primary-600 text-white' : 'bg-muted text-muted-foreground')}
+            className={cn(
+              'size-11 sm:size-9 inline-flex items-center justify-center rounded-lg transition-colors',
+              view === 'list' ? 'bg-background text-primary-700 shadow-sm' : 'text-muted-foreground hover:text-foreground'
+            )}
             aria-label="List view"
             aria-pressed={view === 'list'}
           >
-            <ListIcon className="w-4 h-4" />
+            <ListIcon className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -268,18 +280,20 @@ export function CataloguePage() {
       {/* Filters */}
       <div className="flex gap-2 flex-wrap">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
           <Input
-            placeholder="Search by name, in English or Arabic..."
+            type="search"
+            placeholder="Search by name, in English or Arabic…"
+            aria-label="Search prices"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
+            className="pl-9 h-11"
           />
         </div>
         <select
           value={store ?? ''}
           onChange={(e) => setStore(e.target.value || null)}
-          className="rounded-md border border-input bg-white px-3 py-2 text-sm"
+          className="h-11 rounded-md border border-input bg-background px-3 text-base sm:text-sm"
           aria-label="Store"
         >
           <option value="">All stores</option>
@@ -288,7 +302,7 @@ export function CataloguePage() {
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-          className="rounded-md border border-input bg-white px-3 py-2 text-sm"
+          className="h-11 rounded-md border border-input bg-background px-3 text-base sm:text-sm"
           aria-label="Sort by"
         >
           <option value="price-asc">Cheapest first</option>
@@ -301,7 +315,7 @@ export function CataloguePage() {
       {offers.error ? (
         <Card>
           <CardContent className="p-4 flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" aria-hidden="true" />
             <div className="flex-1">
               <p className="text-sm font-medium">That did not load</p>
               <p className="text-xs text-muted-foreground mt-0.5 break-words">{offers.error}</p>
@@ -340,7 +354,7 @@ export function CataloguePage() {
                 <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center shrink-0 overflow-hidden">
                   {offer.image_url ? (
                     <img src={offer.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-contain" />
-                  ) : <span className="text-xl">📦</span>}
+                  ) : <Package className="w-5 h-5 text-muted-foreground/60" aria-hidden="true" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{offer.name}</p>
@@ -351,14 +365,17 @@ export function CataloguePage() {
                 </div>
                 <div className="text-right shrink-0">
                   <p className={cn(
-                    'text-sm font-semibold',
-                    offer.price_fils === null ? 'text-muted-foreground font-normal' : 'text-primary-600'
+                    'font-display tabular-nums text-base',
+                    offer.price_fils === null ? 'text-muted-foreground text-sm' : 'font-semibold text-primary-700'
                   )}>
                     {offerPriceLabel(offer)}
                   </p>
                   <FreshnessBadge offer={offer} />
                 </div>
-                <Button size="sm" variant="ghost" onClick={() => setAdding(offer)}>+ Add</Button>
+                <Button size="sm" variant="ghost" className="h-11 text-primary-700 hover:bg-primary-50" onClick={() => setAdding(offer)}>
+                  <Plus className="w-4 h-4 mr-1" aria-hidden="true" />
+                  Add
+                </Button>
               </CardContent>
             </Card>
           ))}

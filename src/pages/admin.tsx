@@ -93,7 +93,7 @@ export function AdminPage() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-blue-50 text-blue-600">
+            <div className="p-2 rounded-lg bg-primary-50 text-primary-700">
               <ShoppingCart className="w-5 h-5" />
             </div>
             <div>
@@ -104,7 +104,7 @@ export function AdminPage() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-green-50 text-green-600">
+            <div className="p-2 rounded-lg bg-primary-50 text-primary-700">
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <div>
@@ -115,7 +115,7 @@ export function AdminPage() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-amber-50 text-amber-600">
+            <div className="p-2 rounded-lg bg-warning/5 text-warning">
               <Activity className="w-5 h-5" />
             </div>
             <div>
@@ -133,7 +133,7 @@ export function AdminPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {loadError && (
-            <p className="text-sm text-red-600">{loadError}</p>
+            <p className="text-sm text-accent">{loadError}</p>
           )}
           {!loadError && sources.length === 0 && (
             <p className="text-sm text-muted-foreground">
@@ -143,10 +143,10 @@ export function AdminPage() {
           {sources.map(source => (
             <div key={source.id} className="flex items-center gap-4 p-3 rounded-lg border border-border">
               <div className={`w-3 h-3 rounded-full ${
-                source.status === 'idle' ? 'bg-green-500' :
-                source.status === 'running' ? 'bg-blue-500 animate-pulse' :
-                source.status === 'error' ? 'bg-red-500' :
-                'bg-slate-300'
+                source.status === 'idle' ? 'bg-primary-500' :
+                source.status === 'running' ? 'bg-primary-500 animate-pulse' :
+                source.status === 'error' ? 'bg-accent' :
+                'bg-border'
               }`} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
@@ -190,10 +190,10 @@ export function AdminPage() {
           {recentJobs.map(job => (
             <div key={job.id} className="flex items-center gap-3 p-3 rounded-lg border border-border">
               <div>
-                {job.status === 'completed' && <CheckCircle2 className="w-5 h-5 text-green-600" />}
-                {job.status === 'failed' && <AlertCircle className="w-5 h-5 text-red-600" />}
-                {job.status === 'running' && <RefreshCw className="w-5 h-5 text-blue-600 animate-spin" />}
-                {(job.status === 'pending' || job.status === 'cancelled') && <Clock className="w-5 h-5 text-amber-600" />}
+                {job.status === 'completed' && <CheckCircle2 className="w-5 h-5 text-primary-700" />}
+                {job.status === 'failed' && <AlertCircle className="w-5 h-5 text-accent" />}
+                {job.status === 'running' && <RefreshCw className="w-5 h-5 text-primary-700 animate-spin" />}
+                {(job.status === 'pending' || job.status === 'cancelled') && <Clock className="w-5 h-5 text-warning" />}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
@@ -204,10 +204,10 @@ export function AdminPage() {
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Found: {job.products_found} • Added: {job.products_added} • Updated: {job.products_updated}
-                  {job.products_errored > 0 && <span className="text-red-600"> • Errors: {job.products_errored}</span>}
+                  {job.products_errored > 0 && <span className="text-accent"> • Errors: {job.products_errored}</span>}
                 </p>
                 {job.error_message && (
-                  <p className="text-xs text-red-600 mt-0.5">{job.error_message}</p>
+                  <p className="text-xs text-accent mt-0.5">{job.error_message}</p>
                 )}
               </div>
               <span className="text-xs text-muted-foreground shrink-0">

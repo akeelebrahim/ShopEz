@@ -22,14 +22,14 @@ const iconMap: Record<NotificationType, typeof Bell> = {
 };
 
 const colorMap: Record<NotificationType, string> = {
-  item_purchased: 'bg-green-100 text-green-600',
-  list_completed: 'bg-blue-100 text-blue-600',
-  list_assigned: 'bg-purple-100 text-purple-600',
-  list_accepted: 'bg-green-100 text-green-600',
-  list_rejected: 'bg-red-100 text-red-600',
-  item_unavailable: 'bg-red-100 text-red-600',
-  price_drop: 'bg-amber-100 text-amber-600',
-  system: 'bg-slate-100 text-slate-600',
+  item_purchased: 'bg-primary-100 text-primary-700',
+  list_completed: 'bg-primary-100 text-primary-700',
+  list_assigned: 'bg-primary-100 text-primary-700',
+  list_accepted: 'bg-primary-100 text-primary-700',
+  list_rejected: 'bg-accent/10 text-accent',
+  item_unavailable: 'bg-accent/10 text-accent',
+  price_drop: 'bg-warning/10 text-warning',
+  system: 'bg-muted text-muted-foreground',
 };
 
 export function NotificationsPage() {
@@ -83,12 +83,12 @@ export function NotificationsPage() {
         )}
       </div>
 
-      {problem && <p className="text-sm text-red-600">{problem}</p>}
+      {problem && <p className="text-sm text-accent">{problem}</p>}
 
       {notifications.error ? (
         <Card>
           <CardContent className="p-4 flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
             <div className="flex-1">
               <p className="text-sm font-medium">That did not load</p>
               <p className="text-xs text-muted-foreground mt-0.5 break-words">{notifications.error}</p>
