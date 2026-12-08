@@ -25,7 +25,7 @@ export function MainLayout() {
   const isAdmin = user?.role === 'admin';
 
   return (
-    <div className="min-h-screen bg-muted/30">
+    <div className="min-h-screen bg-muted">
       {/* Desktop Sidebar */}
       <AppSidebar />
 
@@ -37,22 +37,23 @@ export function MainLayout() {
 
       {/* Mobile Sidebar Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-50">
+        <div className="lg:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Navigation menu">
           <div
-            className="absolute inset-0 bg-black/50"
+            className="absolute inset-0 bg-foreground/50"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="absolute left-0 top-0 bottom-0 w-72 bg-white shadow-xl animate-slide-in">
+          <div className="absolute left-0 top-0 bottom-0 w-72 bg-background shadow-xl animate-slide-in">
             <div className="flex items-center justify-between px-4 h-14 border-b border-border">
               <div className="flex items-center gap-2">
-                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-600 text-white">
-                  <ShoppingBag className="w-5 h-5" />
+                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-700 text-white">
+                  <ShoppingBag className="w-5 h-5" aria-hidden="true" />
                 </div>
-                <span className="font-bold text-sm">Smart Shopping</span>
+                <span className="font-display font-semibold tracking-tight">Smart Shopping</span>
               </div>
               <button
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+                aria-label="Close menu"
+                className="flex items-center justify-center w-11 h-11 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -66,14 +67,14 @@ export function MainLayout() {
                   onClick={() => setMobileMenuOpen(false)}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
+                      'flex items-center gap-3 px-3 min-h-11 rounded-lg text-sm font-medium transition-colors',
                       isActive
-                        ? 'bg-primary-50 text-primary-700'
+                        ? 'bg-primary-600 text-white'
                         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                     )
                   }
                 >
-                  <item.icon className="w-5 h-5" />
+                  <item.icon className="w-5 h-5" aria-hidden="true" />
                   <span>{item.label}</span>
                 </NavLink>
               ))}
@@ -85,9 +86,9 @@ export function MainLayout() {
                     onClick={() => setMobileMenuOpen(false)}
                     className={({ isActive }) =>
                       cn(
-                        'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
+                        'flex items-center gap-3 px-3 min-h-11 rounded-lg text-sm font-medium transition-colors',
                         isActive
-                          ? 'bg-primary-50 text-primary-700'
+                          ? 'bg-primary-600 text-white'
                           : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                       )
                     }
@@ -98,7 +99,7 @@ export function MainLayout() {
                 </>
               )}
             </nav>
-            <div className="absolute bottom-0 left-0 right-0 p-3 border-t border-border bg-white">
+            <div className="absolute bottom-0 left-0 right-0 p-3 border-t border-border bg-background">
               <div className="flex items-center gap-3 px-3 py-2">
                 <Avatar className="w-8 h-8">
                   <AvatarFallback name={user?.display_name} />
@@ -109,9 +110,10 @@ export function MainLayout() {
                 </div>
                 <button
                   onClick={logout}
-                  className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
+                  aria-label="Log out"
+                  className="flex items-center justify-center w-11 h-11 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <LogOut className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
