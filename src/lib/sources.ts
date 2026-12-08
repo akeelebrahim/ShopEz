@@ -190,6 +190,27 @@ export async function requestRefresh(sourceId: string): Promise<string> {
   return data as unknown as string;
 }
 
+export type WorkerStart = { started: true } | { started: false; reason: string };
+
+/**
+ * Asks the trigger-worker function to start the scrape worker now.
+ *
+ * Never throws: the job is already queued and will still be picked up by the
+ * daily run, so a failure here is reported to the caller, not treated as a
+ * failed refresh.
+ */
+export async function startWorker(): Promise<WorkerStart> {
+  try {
+    const { data, error } = await supabase.functions.invoke('trigger-worker', { method: 'POST' });
+    if (error) return { started: false, reason: error.message };
+    const result = data as { dispatched?: boolean; reason?: string } | null;
+    if (result?.dispatched) return { started: true };
+    return { started: false, reason: result?.reason ?? 'The worker was not started' };
+  } catch (e) {
+    return { started: false, reason: (e as Error).message };
+  }
+}
+
 export async function cancelJob(jobId: string): Promise<void> {
   const { error } = await supabase.rpc('request_scrape_cancellation', { p_job_id: jobId });
   fail('Could not cancel the job', error);
